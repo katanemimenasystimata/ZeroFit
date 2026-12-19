@@ -161,7 +161,7 @@ const css=`.zP{position:fixed;inset:0;z-index:9996;background:rgba(0,0,0,.55);di
 .zP .zb{font:inherit;font-weight:800;padding:9px 12px;border:2px solid #111;border-radius:12px;background:#ffd23f}.zP .gh{background:#fff}.zP .red{background:#e8262d;color:#fff}
 .zP .card{background:#fff;border:2px solid #111;border-radius:14px;padding:10px 12px;margin:8px 0;box-shadow:3px 3px 0 #111}
 .zP .row{display:flex;gap:10px;align-items:center}.zP .av{width:38px;height:38px;border-radius:50%;border:2px solid #111;object-fit:cover;background:#ffd23f;flex:none}
-.zP .mut{opacity:.65;font-size:13px}.zP .pr{color:#c0262d;font-weight:900}
+.zP .mut{opacity:.65;font-size:13px}.zP .zpr{color:#c0262d;font-weight:900}
 .zP .rx{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.zP .rx button{font:inherit;padding:5px 9px;border:2px solid #111;border-radius:999px;background:#fff}.zP .rx button.on{background:#ffd23f}
 .zP .cm{font-size:14px;margin:4px 0 0;padding-left:8px;border-left:3px solid #ffd23f}.zP .cin{display:flex;gap:6px;margin-top:6px}.zP .cin input{flex:1;font:inherit;padding:8px;border:2px solid #111;border-radius:10px;min-width:0}
 .zP .bd{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed #999}.zP .bd.me{font-weight:900}
@@ -193,7 +193,7 @@ async function openSocial(){const B=panel('zSoc','🔥 Η παρέα');
   if(!d.feed.length)h+='<p class="mut">Ακόμα τίποτα. Μόλις κάποιος γράψει προπόνηση, εμφανίζεται εδώ.</p>';
   for(const f of d.feed){const rs=soc.filter(s=>s.target===f.id),cms=rs.filter(s=>s.body);
    const cnt=e=>rs.filter(s=>s.emoji===e).length,mine=e=>rs.some(s=>s.emoji===e&&s.user_id===me);
-   const what=f.type==='pr'?`<span class="pr">🏅 Νέο ρεκόρ!</span> ${esc(f.ex)} · ${kg(f.kg)} kg × ${f.r}`:`${f.cardio&&!f.sets?'🏃 Cardio':'🏋️ '+esc(f.title)}${f.sets?` · ${f.sets} σετ · ${kg(f.ton)} kg`:''}`;
+   const what=f.type==='pr'?`<span class="zpr">🏅 Νέο ρεκόρ!</span> ${esc(f.ex)} · ${kg(f.kg)} kg × ${f.r}`:`${f.cardio&&!f.sets?'🏃 Cardio':'🏋️ '+esc(f.title)}${f.sets?` · ${f.sets} σετ · ${kg(f.ton)} kg`:''}`;
    h+=`<div class="card"><div class="row">${avImg((d.names[f.uid]||{}).av)}<div><b>${nm(f.uid)}</b> <span class="mut">${dd(f.day)}</span><div>${what}</div></div></div>
    <div class="rx">${EM.map(e=>`<button class="${mine(e)?'on':''}" data-rx="${esc(f.id)}" data-tu="${esc(f.uid)}" data-e="${e}">${e} ${cnt(e)||''}</button>`).join('')}</div>
    ${cms.map(c=>`<p class="cm"><b>${nm(c.user_id)}:</b> ${esc(c.body)}${c.user_id===me||d.admin?` <button class="lnk mut" data-del="${c.id}" style="border:0;background:none;text-decoration:underline">σβήσε</button>`:''}</p>`).join('')}
@@ -239,7 +239,7 @@ async function openAdmin(){const B=panel('zAdm','👑 Διαχειριστής')
   B.innerHTML=`<div class="card"><b>Zero AI αυτόν τον μήνα:</b> $${d.costMonth.toFixed(3)} από $${d.capMonth}<div style="height:10px;border:2px solid #111;border-radius:6px;margin-top:6px;background:#fff"><div style="height:100%;width:${pct}%;background:${pct>80?'#e8262d':'#ffd23f'}"></div></div></div>
   <div class="card"><b>${d.users.length} χρήστες</b> · ενεργοί τη βδομάδα: ${d.users.filter(u=>u.lastActive&&Date.now()-new Date(u.lastActive)<7*864e5).length}
   <table><tr><th>Όνομα</th><th>Τελ.</th><th>Προπ. βδ.</th><th>Zero</th><th>🔔</th><th></th></tr>
-  ${d.users.map(u=>`<tr><td><b>${esc(u.name||u.user)}</b>${u.name&&u.user&&u.name!==u.user?`<div class="mut">@${esc(u.user)}</div>`:''}${u.banned?'<div class="pr">ban</div>':''}</td><td>${ago(u.lastActive)}</td><td>${u.sessWeek}</td><td>${u.aiToday}/10<div class="mut">$${u.costMonth}</div></td><td>${u.push?'✓':''}</td><td>${u.me?'εσύ':`<button class="zb ${u.banned?'gh':'red'}" data-ban="${u.uid}" data-b="${u.banned?'unban':'ban'}" style="padding:5px 8px">${u.banned?'Ξε-ban':'Ban'}</button>`}</td></tr>`).join('')}</table></div>
+  ${d.users.map(u=>`<tr><td><b>${esc(u.name||u.user)}</b>${u.name&&u.user&&u.name!==u.user?`<div class="mut">@${esc(u.user)}</div>`:''}${u.banned?'<div class="zpr">ban</div>':''}</td><td>${ago(u.lastActive)}</td><td>${u.sessWeek}</td><td>${u.aiToday}/10<div class="mut">$${u.costMonth}</div></td><td>${u.push?'✓':''}</td><td>${u.me?'εσύ':`<button class="zb ${u.banned?'gh':'red'}" data-ban="${u.uid}" data-b="${u.banned?'unban':'ban'}" style="padding:5px 8px">${u.banned?'Ξε-ban':'Ban'}</button>`}</td></tr>`).join('')}</table></div>
   <p class="mut">Το ban κλειδώνει τον λογαριασμό (δεν μπαίνει, δεν φαίνεται στην παρέα). Δεν σβήνει δεδομένα.</p>`;
   B.querySelectorAll('[data-ban]').forEach(b=>b.onclick=async()=>{const u=d.users.find(x=>x.uid===b.dataset.ban);if(!confirm((b.dataset.b==='ban'?'Ban στον ':'Ξε-ban στον ')+(u.name||u.user)+';'))return;b.disabled=true;try{await fn('social',{action:b.dataset.b,uid:b.dataset.ban})}catch(e){alert('Δεν έγινε: '+e.message)}load()});
  };load()}
