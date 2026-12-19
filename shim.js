@@ -91,11 +91,12 @@ async function tok(){const {data:{session}}=await window.__sb.auth.getSession();
 async function call(fn,body){const t=await tok();const r=await fetch(SB+fn,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('http_'+r.status));return j}
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const PK='zpref';const prefs=()=>{try{return JSON.parse(localStorage.getItem(PK))||{sup:true,train:true}}catch(e){return{sup:true,train:true}}};
-async function curSub(){if(!('serviceWorker' in navigator)||!('PushManager' in window))return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+async function curSub(){if(!('serviceWorker' in navigator)||!('PushManager' in window))return null;const reg=await navigator.serviceWorker.getRegistration('/');return reg?reg.pushManager.getSubscription():null}
+async function swReady(){await navigator.serviceWorker.register('/sw.js');return Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(new Error('sw')),8000))])}
 async function enable(){
  if(!('Notification' in window)||!('PushManager' in window))throw new Error(ios&&!standalone()?'home':'nosupport');
  const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('denied');
- const reg=await navigator.serviceWorker.ready;const {key}=await (await fetch(SB+'push')).json();
+ const reg=await swReady();const {key}=await (await fetch(SB+'push')).json();
  let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
  await call('push',{action:'subscribe',sub:sub.toJSON(),prefs:prefs()});
 }
