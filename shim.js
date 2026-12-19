@@ -81,3 +81,65 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  addEventListener('touchend',()=>{if(y0==null)return;const i=ind();i.style.transition='transform .15s';if(d>90){i.style.transform='translate(-50%,40px)';i.animate([{rotate:'0deg'},{rotate:'360deg'}],{duration:600,iterations:Infinity});setTimeout(()=>location.reload(),250)}else i.style.transform='translate(-50%,-60px)';y0=null;d=0});
  window.__zeroRefresh=()=>location.reload();
 })();
+/* ---------- Ρυθμίσεις: ειδοποιήσεις, τι κρατάμε, διαγραφή ---------- */
+(function(){
+const SB='https://epvpsqebeyvibfqgrrnc.supabase.co/functions/v1/';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+async function tok(){const {data:{session}}=await window.__sb.auth.getSession();return session&&session.access_token}
+async function call(fn,body){const t=await tok();const r=await fetch(SB+fn,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('http_'+r.status));return j}
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const PK='zpref';const prefs=()=>{try{return JSON.parse(localStorage.getItem(PK))||{sup:true,train:true}}catch(e){return{sup:true,train:true}}};
+async function curSub(){if(!('serviceWorker' in navigator)||!('PushManager' in window))return null;const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+async function enable(){
+ if(!('Notification' in window)||!('PushManager' in window))throw new Error(ios&&!standalone()?'home':'nosupport');
+ const perm=await Notification.requestPermission();if(perm!=='granted')throw new Error('denied');
+ const reg=await navigator.serviceWorker.ready;const {key}=await (await fetch(SB+'push')).json();
+ let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+ await call('push',{action:'subscribe',sub:sub.toJSON(),prefs:prefs()});
+}
+async function disable(){const s=await curSub();if(s)await s.unsubscribe().catch(()=>{});await call('push',{action:'off'}).catch(()=>{})}
+const css=`#zSet{position:fixed;inset:0;z-index:9997;background:rgba(0,0,0,.55);display:grid;place-items:end center}
+#zSet .zs{width:min(520px,100%);max-height:88vh;overflow:auto;background:#fff;border:3px solid #111;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));font:15px/1.45 system-ui,-apple-system,sans-serif;color:#111}
+#zSet h3{margin:4px 0 10px;font-size:20px}#zSet h4{margin:16px 0 6px;font-size:16px}
+#zSet .zb{font:inherit;font-weight:800;padding:11px 14px;border:2px solid #111;border-radius:12px;background:#ffd23f;margin:4px 6px 4px 0}
+#zSet .zb.red{background:#e8262d;color:#fff}#zSet .zb.gh{background:#fff}
+#zSet .zn{font-size:13px;opacity:.75}#zSet label{display:flex;gap:8px;align-items:center;margin:6px 0}#zSet input[type=checkbox]{width:20px;height:20px}
+#zSet input[type=text]{font:inherit;padding:10px;border:2px solid #111;border-radius:10px;width:100%;box-sizing:border-box;margin:6px 0}
+#zSet ul{margin:6px 0;padding-left:20px}#zSet .zm{font-weight:700;min-height:1.2em;margin:6px 0}`;
+function open(tab){let el=document.getElementById('zSet');if(el)el.remove();if(!document.getElementById('zSetCss')){const s=document.createElement('style');s.id='zSetCss';s.textContent=css;document.head.appendChild(s)}
+ el=document.createElement('div');el.id='zSet';el.innerHTML=`<div class="zs"><div style="display:flex;justify-content:space-between;align-items:center"><h3>⚙️ Ρυθμίσεις</h3><button class="zb gh" data-x>✕</button></div>
+ <h4>🔔 Ειδοποιήσεις</h4><div id="zsN"></div>
+ <label><input type="checkbox" id="zsT"> Η προπόνηση της ημέρας (09:30)</label>
+ <label><input type="checkbox" id="zsS"> Τα συμπληρώματα στην ώρα τους</label>
+ <p class="zm" id="zsM"></p>
+ <h4>🔒 Τι κρατάμε</h4>
+ <ul><li><b>Λογαριασμός:</b> το όνομα χρήστη. Ο κωδικός αποθηκεύεται κρυπτογραφημένος και δεν τον βλέπει κανείς.</li>
+ <li><b>Ό,τι γράφεις:</b> προπονήσεις, σετ, ζυγίσεις, φαγητό, συμπληρώματα, πρόγραμμα, προφίλ και ήρωας.</li>
+ <li><b>Κατάταξη:</b> όνομα, ήρωας, επίπεδο, σερί και ρεκόρ. Αυτά τα βλέπει όλη η παρέα. Κιλά σώματος, φαγητό και συμπληρώματα δεν φαίνονται σε κανέναν.</li>
+ <li><b>Zero:</b> οι ερωτήσεις σου πάνε στο Claude (Anthropic) για να απαντηθούν. Εμείς κρατάμε μόνο πόσες έκανες τη μέρα, για το όριο των 10.</li>
+ <li><b>Ειδοποιήσεις:</b> μόνο το «κανάλι» της συσκευής σου, αν τις ενεργοποιήσεις.</li></ul>
+ <p class="zn">Τα δεδομένα είναι σε server στην Ευρώπη (Ιρλανδία). Ο διαχειριστής της εφαρμογής έχει τεχνική πρόσβαση στη βάση για να τη συντηρεί. Δεν πουλάμε και δεν δίνουμε τίποτα σε κανέναν.</p>
+ <h4>🗑️ Διαγραφή λογαριασμού</h4><p class="zn">Σβήνει για πάντα τον λογαριασμό και όλα σου τα δεδομένα. Δεν γυρίζει πίσω. Γράψε <b>ΔΙΑΓΡΑΦΗ</b> για να ενεργοποιηθεί το κουμπί.</p>
+ <input type="text" id="zsD" placeholder="ΔΙΑΓΡΑΦΗ" autocomplete="off"><button class="zb red" id="zsDel" disabled>Διαγραφή για πάντα</button><p class="zm" id="zsDM"></p></div>`;
+ document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.dataset.x!=null)el.remove()};
+ const p=prefs();el.querySelector('#zsT').checked=p.train;el.querySelector('#zsS').checked=p.sup;
+ const M=el.querySelector('#zsM'),N=el.querySelector('#zsN');
+ const saveP=async()=>{const np={train:el.querySelector('#zsT').checked,sup:el.querySelector('#zsS').checked};localStorage.setItem(PK,JSON.stringify(np));if(await curSub())await call('push',{action:'prefs',prefs:np}).catch(()=>{});M.textContent='Αποθηκεύτηκε.'};
+ el.querySelector('#zsT').onchange=saveP;el.querySelector('#zsS').onchange=saveP;
+ const err=e=>{const m=String(e&&e.message||e);M.textContent=m==='home'?'Στο iPhone οι ειδοποιήσεις δουλεύουν μόνο όταν η εφαρμογή είναι στην οθόνη Αφετηρίας: Safari → Κοινή χρήση → «Προσθήκη στην οθόνη Αφετηρίας», και άνοιξέ την από εκεί.':m==='denied'?'Τις έχεις μπλοκάρει. Άνοιξε Ρυθμίσεις iPhone → Ειδοποιήσεις → Zero Fit → Να επιτρέπονται.':m==='nosupport'?'Αυτή η συσκευή δεν υποστηρίζει ειδοποιήσεις από εφαρμογές web.':'Κάτι δεν πήγε καλά: '+m};
+ const paint=async()=>{const s=await curSub().catch(()=>null);const on=!!s&&Notification.permission==='granted';
+  N.innerHTML=on?'<p>Είναι <b>ενεργές</b> σε αυτή τη συσκευή.</p><button class="zb" id="zsTest">Στείλε δοκιμαστική</button><button class="zb gh" id="zsOff">Απενεργοποίηση</button>':'<p>Είναι <b>κλειστές</b>.'+(ios&&!standalone()?' Πρώτα βάλε την εφαρμογή στην οθόνη Αφετηρίας.':'')+'</p><button class="zb" id="zsOn">Ενεργοποίηση</button>';
+  const on1=N.querySelector('#zsOn');if(on1)on1.onclick=async()=>{M.textContent='Ένα λεπτό…';try{await enable();M.textContent='Έτοιμο! Θα έρθουν στην ώρα τους.';paint()}catch(e){err(e)}};
+  const t=N.querySelector('#zsTest');if(t)t.onclick=async()=>{M.textContent='Στέλνω…';try{const r=await call('push',{action:'test'});M.textContent=r.sent?'Στάλθηκε. Αν δεν ήρθε σε λίγα δευτερόλεπτα, κλείσε την εφαρμογή και ξαναδοκίμασε.':'Δεν βρέθηκε συσκευή. Πάτα Απενεργοποίηση και ξανά Ενεργοποίηση.'}catch(e){err(e)}};
+  const o=N.querySelector('#zsOff');if(o)o.onclick=async()=>{await disable();M.textContent='Απενεργοποιήθηκαν.';paint()}};
+ paint();
+ const D=el.querySelector('#zsD'),B=el.querySelector('#zsDel'),DM=el.querySelector('#zsDM');
+ D.oninput=()=>B.disabled=D.value.trim()!=='ΔΙΑΓΡΑΦΗ';
+ B.onclick=async()=>{if(!confirm('Σίγουρα; Θα σβηστούν όλα και δεν γυρίζουν πίσω.'))return;B.disabled=true;DM.textContent='Σβήνω…';
+  try{await disable().catch(()=>{});await call('delete-account',{confirm:'ΔΙΑΓΡΑΦΗ'});Object.keys(localStorage).filter(k=>/^(jf|zpref|sb-)/.test(k)).forEach(k=>localStorage.removeItem(k));await window.__sb.auth.signOut().catch(()=>{});DM.textContent='Ο λογαριασμός σβήστηκε.';setTimeout(()=>location.reload(),1200)}
+  catch(e){B.disabled=false;DM.textContent=String(e.message)==='admin'?'Ο λογαριασμός του διαχειριστή δεν σβήνεται από εδώ.':'Δεν σβήστηκε: '+e.message}};
+}
+window.__zeroSettings=open;
+})();
