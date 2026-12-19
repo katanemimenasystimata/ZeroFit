@@ -68,7 +68,7 @@ function loginUI(msg){let el=document.getElementById('zLogin');if(!el){el=docume
 async function start(){const {data:{session}}=await sb.auth.getSession();if(!session){loginUI();return}
  UID=session.user.id;USERNAME=(session.user.user_metadata&&session.user.user_metadata.username)||'';
  try{const {data}=await sb.from('admins').select('user_id').eq('user_id',UID).maybeSingle();IS_ADMIN=!!data}catch(e){}
- window.__ZERO_HIS=IS_ADMIN?UID:'-';window.__ZERO_APP=true;window.__zeroLogout=async()=>{await sb.auth.signOut();location.reload()};
+ window.__ZERO_HIS=IS_ADMIN?UID:'-';window.__ZERO_ADMIN=IS_ADMIN;window.__ZERO_APP=true;window.__zeroLogout=async()=>{await sb.auth.signOut();location.reload()};
  const l=document.getElementById('zLogin');if(l)l.remove();
  const s=document.createElement('script');s.src='app.js?v='+(window.__ZV||'1');document.body.appendChild(s)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
@@ -90,7 +90,7 @@ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
 async function tok(){const {data:{session}}=await window.__sb.auth.getSession();return session&&session.access_token}
 async function call(fn,body){const t=await tok();const r=await fetch(SB+fn,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('http_'+r.status));return j}
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
-const PK='zpref';const prefs=()=>{try{return JSON.parse(localStorage.getItem(PK))||{sup:true,train:true}}catch(e){return{sup:true,train:true}}};
+const PK='zpref';const prefs=()=>{let p;try{p=JSON.parse(localStorage.getItem(PK))}catch(e){}return Object.assign({sup:true,train:true,social:true},p||{})};
 async function curSub(){if(!('serviceWorker' in navigator)||!('PushManager' in window))return null;const reg=await navigator.serviceWorker.getRegistration('/');return reg?reg.pushManager.getSubscription():null}
 async function swReady(){await navigator.serviceWorker.register('/sw.js');return Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(new Error('sw')),8000))])}
 async function enable(){
@@ -111,24 +111,27 @@ const css=`#zSet{position:fixed;inset:0;z-index:9997;background:rgba(0,0,0,.55);
 #zSet ul{margin:6px 0;padding-left:20px}#zSet .zm{font-weight:700;min-height:1.2em;margin:6px 0}`;
 function open(tab){let el=document.getElementById('zSet');if(el)el.remove();if(!document.getElementById('zSetCss')){const s=document.createElement('style');s.id='zSetCss';s.textContent=css;document.head.appendChild(s)}
  el=document.createElement('div');el.id='zSet';el.innerHTML=`<div class="zs"><div style="display:flex;justify-content:space-between;align-items:center"><h3>⚙️ Ρυθμίσεις</h3><button class="zb gh" data-x>✕</button></div>
- <h4>🔔 Ειδοποιήσεις</h4><div id="zsN"></div>
+ ${window.__ZERO_ADMIN?'<p><button class="zb" data-adm>👑 Πίνακας διαχειριστή</button></p>':''}<h4>🔔 Ειδοποιήσεις</h4><div id="zsN"></div>
  <label><input type="checkbox" id="zsT"> Η προπόνηση της ημέρας (09:30)</label>
  <label><input type="checkbox" id="zsS"> Τα συμπληρώματα στην ώρα τους</label>
+ <label><input type="checkbox" id="zsC"> Η παρέα: αντιδράσεις, σχόλια, «σε πέρασε ο τάδε»</label>
  <p class="zm" id="zsM"></p>
  <h4>🔒 Τι κρατάμε</h4>
  <ul><li><b>Λογαριασμός:</b> το όνομα χρήστη. Ο κωδικός αποθηκεύεται κρυπτογραφημένος και δεν τον βλέπει κανείς.</li>
  <li><b>Ό,τι γράφεις:</b> προπονήσεις, σετ, ζυγίσεις, φαγητό, συμπληρώματα, πρόγραμμα, προφίλ και ήρωας.</li>
  <li><b>Κατάταξη:</b> όνομα, ήρωας, επίπεδο, σερί και ρεκόρ. Αυτά τα βλέπει όλη η παρέα. Κιλά σώματος, φαγητό και συμπληρώματα δεν φαίνονται σε κανέναν.</li>
  <li><b>Zero:</b> οι ερωτήσεις σου πάνε στο Claude (Anthropic) για να απαντηθούν. Εμείς κρατάμε μόνο πόσες έκανες τη μέρα, για το όριο των 10.</li>
+ <li><b>Παρέα:</b> οι προπονήσεις σου (τίτλος, σετ, συνολικά κιλά) και τα νέα σου ρεκόρ φαίνονται στην παρέα, μαζί με αντιδράσεις και σχόλια. Κιλά σώματος, φαγητό και συμπληρώματα όχι.</li>
+ <li><b>Φωτογραφίες προόδου:</b> τις βλέπεις μόνο εσύ, με προσωρινούς ιδιωτικούς συνδέσμους.</li>
  <li><b>Ειδοποιήσεις:</b> μόνο το «κανάλι» της συσκευής σου, αν τις ενεργοποιήσεις.</li></ul>
  <p class="zn">Τα δεδομένα είναι σε server στην Ευρώπη (Ιρλανδία). Ο διαχειριστής της εφαρμογής έχει τεχνική πρόσβαση στη βάση για να τη συντηρεί. Δεν πουλάμε και δεν δίνουμε τίποτα σε κανέναν.</p>
  <h4>🗑️ Διαγραφή λογαριασμού</h4><p class="zn">Σβήνει για πάντα τον λογαριασμό και όλα σου τα δεδομένα. Δεν γυρίζει πίσω. Γράψε <b>ΔΙΑΓΡΑΦΗ</b> για να ενεργοποιηθεί το κουμπί.</p>
  <input type="text" id="zsD" placeholder="ΔΙΑΓΡΑΦΗ" autocomplete="off"><button class="zb red" id="zsDel" disabled>Διαγραφή για πάντα</button><p class="zm" id="zsDM"></p></div>`;
- document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.dataset.x!=null)el.remove()};
- const p=prefs();el.querySelector('#zsT').checked=p.train;el.querySelector('#zsS').checked=p.sup;
+ document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.dataset.x!=null)el.remove()};const ab=el.querySelector('[data-adm]');if(ab)ab.onclick=()=>{el.remove();window.__zeroAdmin()};
+ const p=prefs();el.querySelector('#zsT').checked=p.train;el.querySelector('#zsS').checked=p.sup;el.querySelector('#zsC').checked=p.social;
  const M=el.querySelector('#zsM'),N=el.querySelector('#zsN');
- const saveP=async()=>{const np={train:el.querySelector('#zsT').checked,sup:el.querySelector('#zsS').checked};localStorage.setItem(PK,JSON.stringify(np));if(await curSub())await call('push',{action:'prefs',prefs:np}).catch(()=>{});M.textContent='Αποθηκεύτηκε.'};
- el.querySelector('#zsT').onchange=saveP;el.querySelector('#zsS').onchange=saveP;
+ const saveP=async()=>{const np={train:el.querySelector('#zsT').checked,sup:el.querySelector('#zsS').checked,social:el.querySelector('#zsC').checked};localStorage.setItem(PK,JSON.stringify(np));if(await curSub())await call('push',{action:'prefs',prefs:np}).catch(()=>{});M.textContent='Αποθηκεύτηκε.'};
+ el.querySelector('#zsT').onchange=saveP;el.querySelector('#zsC').onchange=saveP;el.querySelector('#zsS').onchange=saveP;
  const err=e=>{const m=String(e&&e.message||e);M.textContent=m==='home'?'Στο iPhone οι ειδοποιήσεις δουλεύουν μόνο όταν η εφαρμογή είναι στην οθόνη Αφετηρίας: Safari → Κοινή χρήση → «Προσθήκη στην οθόνη Αφετηρίας», και άνοιξέ την από εκεί.':m==='denied'?'Τις έχεις μπλοκάρει. Άνοιξε Ρυθμίσεις iPhone → Ειδοποιήσεις → Zero Fit → Να επιτρέπονται.':m==='nosupport'?'Αυτή η συσκευή δεν υποστηρίζει ειδοποιήσεις από εφαρμογές web.':'Κάτι δεν πήγε καλά: '+m};
  const paint=async()=>{const s=await curSub().catch(()=>null);const on=!!s&&Notification.permission==='granted';
   N.innerHTML=on?'<p>Είναι <b>ενεργές</b> σε αυτή τη συσκευή.</p><button class="zb" id="zsTest">Στείλε δοκιμαστική</button><button class="zb gh" id="zsOff">Απενεργοποίηση</button>':'<p>Είναι <b>κλειστές</b>.'+(ios&&!standalone()?' Πρώτα βάλε την εφαρμογή στην οθόνη Αφετηρίας.':'')+'</p><button class="zb" id="zsOn">Ενεργοποίηση</button>';
@@ -143,4 +146,103 @@ function open(tab){let el=document.getElementById('zSet');if(el)el.remove();if(!
   catch(e){B.disabled=false;DM.textContent=String(e.message)==='admin'?'Ο λογαριασμός του διαχειριστή δεν σβήνεται από εδώ.':'Δεν σβήστηκε: '+e.message}};
 }
 window.__zeroSettings=open;
+})();
+/* ---------- Παρέα, Φωτογραφίες, Διαχειριστής ---------- */
+(function(){
+const FN='https://epvpsqebeyvibfqgrrnc.supabase.co/functions/v1/';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb=()=>window.__sb;
+async function tok(){const {data:{session}}=await sb().auth.getSession();return session&&session.access_token}
+async function fn(name,body){const r=await fetch(FN+name,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await tok()},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('http_'+r.status));return j}
+const css=`.zP{position:fixed;inset:0;z-index:9996;background:rgba(0,0,0,.55);display:grid;place-items:end center}
+.zP .zs{width:min(560px,100%);height:min(92vh,900px);overflow:auto;background:#fff6dc;border:3px solid #111;border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));font:15px/1.4 system-ui,-apple-system,sans-serif;color:#111}
+.zP h3{margin:2px 0 8px;font-size:21px}.zP h4{margin:14px 0 6px;font-size:16px}
+.zP .hd{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-16px;background:#fff6dc;padding:4px 0 6px;z-index:2}
+.zP .zb{font:inherit;font-weight:800;padding:9px 12px;border:2px solid #111;border-radius:12px;background:#ffd23f}.zP .gh{background:#fff}.zP .red{background:#e8262d;color:#fff}
+.zP .card{background:#fff;border:2px solid #111;border-radius:14px;padding:10px 12px;margin:8px 0;box-shadow:3px 3px 0 #111}
+.zP .row{display:flex;gap:10px;align-items:center}.zP .av{width:38px;height:38px;border-radius:50%;border:2px solid #111;object-fit:cover;background:#ffd23f;flex:none}
+.zP .mut{opacity:.65;font-size:13px}.zP .pr{color:#c0262d;font-weight:900}
+.zP .rx{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.zP .rx button{font:inherit;padding:5px 9px;border:2px solid #111;border-radius:999px;background:#fff}.zP .rx button.on{background:#ffd23f}
+.zP .cm{font-size:14px;margin:4px 0 0;padding-left:8px;border-left:3px solid #ffd23f}.zP .cin{display:flex;gap:6px;margin-top:6px}.zP .cin input{flex:1;font:inherit;padding:8px;border:2px solid #111;border-radius:10px;min-width:0}
+.zP .bd{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed #999}.zP .bd.me{font-weight:900}
+.zP .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.zP .gal div{position:relative}.zP .gal img{width:100%;aspect-ratio:3/4;object-fit:cover;border:2px solid #111;border-radius:10px;display:block}.zP .gal div.sel img{outline:4px solid #e8262d}
+.zP .gal span{position:absolute;left:4px;bottom:4px;background:#111;color:#fff;font-size:11px;padding:1px 5px;border-radius:6px}
+.zP .cmp{position:relative;width:100%;aspect-ratio:3/4;border:3px solid #111;border-radius:14px;overflow:hidden;background:#000}.zP .cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.zP .cmp .top{clip-path:inset(0 50% 0 0)}
+.zP .cmp input{position:absolute;left:0;right:0;bottom:10px;width:90%;margin:0 5%}.zP .cmp b{position:absolute;top:8px;background:#111;color:#fff;font-size:12px;padding:2px 6px;border-radius:6px}
+.zP table{width:100%;border-collapse:collapse;font-size:13px}.zP td,.zP th{padding:6px 4px;border-bottom:1px solid #ddd;text-align:left}`;
+function panel(id,title){if(!document.getElementById('zPcss')){const s=document.createElement('style');s.id='zPcss';s.textContent=css;document.head.appendChild(s)}
+ let el=document.getElementById(id);if(el)el.remove();el=document.createElement('div');el.id=id;el.className='zP';
+ el.innerHTML=`<div class="zs"><div class="hd"><h3>${title}</h3><button class="zb gh" data-x aria-label="Κλείσιμο">✕</button></div><div class="bdy">Φορτώνει…</div></div>`;
+ document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-x]'))el.remove()});return el.querySelector('.bdy')}
+const avImg=av=>`<img class="av" src="fx/av/${esc(av||'zero')}1.webp" onerror="this.src='fx/jarvis.webp'" alt="">`;
+const dd=d=>{const [y,m,x]=d.split('-');return `${+x}/${+m}`};
+const kg=n=>Number(n||0).toLocaleString('el-GR');
+const EM=['🔥','💪','😂','💀'];
+
+/* --- Παρέα --- */
+let ch=null;
+async function openSocial(){const B=panel('zSoc','🔥 Η παρέα');
+ const load=async()=>{let d;try{d=await fn('social',{action:'feed'})}catch(e){B.textContent='Δεν φόρτωσε: '+e.message;return}
+  const ids=d.feed.map(f=>f.id);let soc=[];if(ids.length){const r=await sb().from('social').select('id,target,user_id,emoji,body,created_at').in('target',ids).order('created_at');soc=r.data||[]}
+  const nm=u=>esc((d.names[u]||{}).name||'—'),me=d.me;
+  const active=d.board.filter(b=>b.ton>0),myI=d.board.findIndex(b=>b.uid===me);
+  let h=`<div class="card"><b>🏆 Πρόκληση βδομάδας: ποιος σηκώνει τους περισσότερους τόνους</b><div class="mut">Από Δευτέρα ${dd(d.week)}. Μετράνε τα σετ με κιλά × επαναλήψεις.</div>`;
+  h+=d.board.slice(0,20).map((b,i)=>`<div class="bd ${b.uid===me?'me':''}"><span>${b.ton>0?(i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1):'·'}</span><span class="row">${avImg((d.names[b.uid]||{}).av)} ${nm(b.uid)}${b.uid===me?' (εσύ)':''}</span><span>${b.ton?kg(b.ton)+' kg':'—'}<span class="mut"> · ${b.n} προπ.</span></span></div>`).join('');
+  if(!active.length)h+='<p class="mut">Κανείς ακόμα αυτή τη βδομάδα. Πάρε την πρωτιά 💪</p>';
+  h+='</div><h4>Τελευταία</h4>';
+  if(!d.feed.length)h+='<p class="mut">Ακόμα τίποτα. Μόλις κάποιος γράψει προπόνηση, εμφανίζεται εδώ.</p>';
+  for(const f of d.feed){const rs=soc.filter(s=>s.target===f.id),cms=rs.filter(s=>s.body);
+   const cnt=e=>rs.filter(s=>s.emoji===e).length,mine=e=>rs.some(s=>s.emoji===e&&s.user_id===me);
+   const what=f.type==='pr'?`<span class="pr">🏅 Νέο ρεκόρ!</span> ${esc(f.ex)} · ${kg(f.kg)} kg × ${f.r}`:`${f.cardio&&!f.sets?'🏃 Cardio':'🏋️ '+esc(f.title)}${f.sets?` · ${f.sets} σετ · ${kg(f.ton)} kg`:''}`;
+   h+=`<div class="card"><div class="row">${avImg((d.names[f.uid]||{}).av)}<div><b>${nm(f.uid)}</b> <span class="mut">${dd(f.day)}</span><div>${what}</div></div></div>
+   <div class="rx">${EM.map(e=>`<button class="${mine(e)?'on':''}" data-rx="${esc(f.id)}" data-tu="${esc(f.uid)}" data-e="${e}">${e} ${cnt(e)||''}</button>`).join('')}</div>
+   ${cms.map(c=>`<p class="cm"><b>${nm(c.user_id)}:</b> ${esc(c.body)}${c.user_id===me||d.admin?` <button class="lnk mut" data-del="${c.id}" style="border:0;background:none;text-decoration:underline">σβήσε</button>`:''}</p>`).join('')}
+   <div class="cin"><input maxlength="280" placeholder="Γράψε κάτι… (τρολ επιτρέπεται 😄)" data-cin="${esc(f.id)}" data-tu="${esc(f.uid)}"><button class="zb" data-send="${esc(f.id)}">➤</button></div></div>`}
+  B.innerHTML=h;
+  B.querySelectorAll('[data-rx]').forEach(b=>b.onclick=async()=>{b.disabled=true;const t=b.dataset.rx,e=b.dataset.e;const ex=soc.find(s=>s.target===t&&s.emoji===e&&s.user_id===me);
+   if(ex)await sb().from('social').delete().eq('id',ex.id);else await sb().from('social').insert({target:t,target_user:b.dataset.tu,emoji:e});load()});
+  B.querySelectorAll('[data-send]').forEach(b=>b.onclick=async()=>{const i=B.querySelector(`[data-cin="${CSS.escape(b.dataset.send)}"]`);const v=i.value.trim();if(!v)return;b.disabled=true;await sb().from('social').insert({target:b.dataset.send,target_user:i.dataset.tu,body:v.slice(0,280)});load()});
+  B.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{await sb().from('social').delete().eq('id',+b.dataset.del);load()});
+ };
+ await load();
+ if(ch)sb().removeChannel(ch);ch=sb().channel('soc').on('postgres_changes',{event:'*',schema:'public',table:'social'},()=>{if(document.getElementById('zSoc')&&!document.activeElement?.dataset?.cin)load()}).subscribe();
+}
+
+/* --- Φωτογραφίες --- */
+async function shrink(file){const img=await createImageBitmap(file);const s=Math.min(1,1280/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.85))}
+async function openPhotos(){const B=panel('zPho','📸 Φωτογραφίες προόδου');const {data:{session}}=await sb().auth.getSession();const uid=session.user.id;let sel=[];
+ const load=async()=>{const {data:list,error}=await sb().storage.from('photos').list(uid,{limit:200,sortBy:{column:'name',order:'desc'}});if(error){B.textContent='Δεν φόρτωσε: '+error.message;return}
+  const files=(list||[]).filter(f=>/\.(jpe?g|png|webp)$/i.test(f.name));let urls={};
+  if(files.length){const {data:s}=await sb().storage.from('photos').createSignedUrls(files.map(f=>uid+'/'+f.name),3600);(s||[]).forEach((x,i)=>urls[files[i].name]=x.signedUrl)}
+  const dl=n=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(n);return m?`${+m[3]}/${+m[2]}/${m[1].slice(2)}`:''};
+  let h=`<p class="mut">Μόνο εσύ τις βλέπεις. Τράβα με το ίδιο φως και την ίδια στάση για σωστή σύγκριση.</p><label class="zb" style="display:inline-block">➕ Νέα φωτογραφία<input type="file" accept="image/*" id="zPhIn" hidden></label> <span id="zPhM" class="mut"></span>`;
+  if(files.length>=2)h+=`<p class="mut">Διάλεξε 2 για πριν/μετά.</p>`;
+  h+=`<div id="zCmp"></div><div class="gal">${files.map(f=>`<div data-f="${esc(f.name)}" class="${sel.includes(f.name)?'sel':''}"><img src="${esc(urls[f.name]||'')}" alt="Φωτογραφία ${dl(f.name)}"><span>${dl(f.name)}</span></div>`).join('')}</div>`;
+  if(!files.length)h+='<p class="mut">Καμία ακόμα. Βγάλε την πρώτη σήμερα: σε έναν μήνα θα χαίρεσαι που την έχεις.</p>';
+  if(files.length)h+=`<p style="margin-top:12px"><button class="zb gh" id="zPhDel" ${sel.length?'':'disabled'}>🗑️ Σβήσε τις επιλεγμένες</button></p>`;
+  B.innerHTML=h;
+  const cmp=()=>{const C=B.querySelector('#zCmp');if(sel.length!==2){C.innerHTML='';return}const [a,b]=[...sel].sort();C.innerHTML=`<div class="cmp"><img src="${esc(urls[b])}" alt="Μετά"><img class="top" src="${esc(urls[a])}" alt="Πριν"><b style="left:8px">Πριν ${dl(a)}</b><b style="right:8px">Μετά ${dl(b)}</b><input type="range" min="0" max="100" value="50" aria-label="Σύγκριση"></div>`;
+   const r=C.querySelector('input'),t=C.querySelector('.top');r.oninput=()=>t.style.clipPath=`inset(0 ${100-r.value}% 0 0)`};
+  B.querySelectorAll('[data-f]').forEach(d=>d.onclick=()=>{const n=d.dataset.f;sel=sel.includes(n)?sel.filter(x=>x!==n):[...sel,n].slice(-2);B.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('sel',sel.includes(x.dataset.f)));const del=B.querySelector('#zPhDel');if(del)del.disabled=!sel.length;cmp()});
+  cmp();
+  const del=B.querySelector('#zPhDel');if(del)del.onclick=async()=>{if(!confirm('Να σβηστούν '+sel.length+' φωτογραφίες;'))return;await sb().storage.from('photos').remove(sel.map(n=>uid+'/'+n));sel=[];load()};
+  B.querySelector('#zPhIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;const M=B.querySelector('#zPhM');M.textContent='Ανεβαίνει…';
+   try{const blob=await shrink(f);const d=new Date();const name=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}_${d.getTime()}.jpg`;
+    const {error}=await sb().storage.from('photos').upload(uid+'/'+name,blob,{contentType:'image/jpeg'});if(error)throw error;load()}catch(x){M.textContent='Δεν ανέβηκε: '+(x.message||x)}};
+ };load()}
+
+/* --- Διαχειριστής --- */
+async function openAdmin(){const B=panel('zAdm','👑 Διαχειριστής');
+ const load=async()=>{let d;try{d=await fn('social',{action:'admin'})}catch(e){B.textContent='Δεν φόρτωσε: '+e.message;return}
+  const ago=t=>{if(!t)return'—';const m=(Date.now()-new Date(t))/6e4;return m<60?Math.round(m)+'′':m<1440?Math.round(m/60)+' ώρ.':Math.round(m/1440)+' μ.'};
+  const pct=Math.min(100,d.costMonth/d.capMonth*100);
+  B.innerHTML=`<div class="card"><b>Zero AI αυτόν τον μήνα:</b> $${d.costMonth.toFixed(3)} από $${d.capMonth}<div style="height:10px;border:2px solid #111;border-radius:6px;margin-top:6px;background:#fff"><div style="height:100%;width:${pct}%;background:${pct>80?'#e8262d':'#ffd23f'}"></div></div></div>
+  <div class="card"><b>${d.users.length} χρήστες</b> · ενεργοί τη βδομάδα: ${d.users.filter(u=>u.lastActive&&Date.now()-new Date(u.lastActive)<7*864e5).length}
+  <table><tr><th>Όνομα</th><th>Τελ.</th><th>Προπ. βδ.</th><th>Zero</th><th>🔔</th><th></th></tr>
+  ${d.users.map(u=>`<tr><td><b>${esc(u.name||u.user)}</b>${u.name&&u.user&&u.name!==u.user?`<div class="mut">@${esc(u.user)}</div>`:''}${u.banned?'<div class="pr">ban</div>':''}</td><td>${ago(u.lastActive)}</td><td>${u.sessWeek}</td><td>${u.aiToday}/10<div class="mut">$${u.costMonth}</div></td><td>${u.push?'✓':''}</td><td>${u.me?'εσύ':`<button class="zb ${u.banned?'gh':'red'}" data-ban="${u.uid}" data-b="${u.banned?'unban':'ban'}" style="padding:5px 8px">${u.banned?'Ξε-ban':'Ban'}</button>`}</td></tr>`).join('')}</table></div>
+  <p class="mut">Το ban κλειδώνει τον λογαριασμό (δεν μπαίνει, δεν φαίνεται στην παρέα). Δεν σβήνει δεδομένα.</p>`;
+  B.querySelectorAll('[data-ban]').forEach(b=>b.onclick=async()=>{const u=d.users.find(x=>x.uid===b.dataset.ban);if(!confirm((b.dataset.b==='ban'?'Ban στον ':'Ξε-ban στον ')+(u.name||u.user)+';'))return;b.disabled=true;try{await fn('social',{action:b.dataset.b,uid:b.dataset.ban})}catch(e){alert('Δεν έγινε: '+e.message)}load()});
+ };load()}
+
+window.__zeroSocial=openSocial;window.__zeroPhotos=openPhotos;window.__zeroAdmin=openAdmin;
 })();
