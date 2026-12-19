@@ -73,3 +73,11 @@ async function start(){const {data:{session}}=await sb.auth.getSession();if(!ses
  const s=document.createElement('script');s.src='app.js?v='+(window.__ZV||'1');document.body.appendChild(s)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
+/* τράβα προς τα κάτω για ανανέωση */
+(function(){let y0=null,d=0,el=null;
+ const ind=()=>{if(el)return el;el=document.createElement('div');el.id='zPull';el.style.cssText='position:fixed;left:50%;top:0;z-index:9998;transform:translate(-50%,-60px);width:44px;height:44px;border-radius:50%;background:#ffd23f;border:3px solid #111;display:grid;place-items:center;font:900 22px system-ui;transition:transform .15s';el.textContent='↻';document.body.appendChild(el);return el};
+ addEventListener('touchstart',e=>{if(scrollY<=0&&!document.getElementById('zLogin')&&e.touches.length===1){y0=e.touches[0].clientY;d=0}else y0=null},{passive:true});
+ addEventListener('touchmove',e=>{if(y0==null)return;d=Math.max(0,e.touches[0].clientY-y0);if(scrollY>0){y0=null;d=0}const i=ind();i.style.transition='none';i.style.transform=`translate(-50%,${Math.min(d,110)-60}px) rotate(${d*3}deg)`;i.style.background=d>90?'#e8262d':'#ffd23f';i.style.color=d>90?'#fff':'#111'},{passive:true});
+ addEventListener('touchend',()=>{if(y0==null)return;const i=ind();i.style.transition='transform .15s';if(d>90){i.style.transform='translate(-50%,40px)';i.animate([{rotate:'0deg'},{rotate:'360deg'}],{duration:600,iterations:Infinity});setTimeout(()=>location.reload(),250)}else i.style.transform='translate(-50%,-60px)';y0=null;d=0});
+ window.__zeroRefresh=()=>location.reload();
+})();
