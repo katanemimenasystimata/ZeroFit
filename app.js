@@ -1012,7 +1012,7 @@ const tourDone=()=>{try{return localStorage.getItem('jf_tour_done')==='1'}catch(
 /* ---- Ερωτηματολόγιο: ο Zero προτείνει πρόγραμμα ---- */
 let qz=null,qzAll=false;
 const QZ=[
- {k:'goal',q:'Ποιος είναι ο στόχος σου;',o:[['burn','🔥 Καύση λίπους'],['mass','💪 Μυϊκή μάζα'],['str','🏋️ Δύναμη'],['glute','🍑 Γλουτοί & πόδια'],['gen','❤️ Γενική φόρμα']]},
+ {k:'goal',q:'Ποιοι είναι οι στόχοι σου;',hint:'Διάλεξε όσους θέλεις.',multi:1,need:1,o:[['burn','🔥 Καύση λίπους'],['mass','💪 Μυϊκή μάζα'],['str','🏋️ Δύναμη'],['glute','🍑 Γλουτοί & πόδια'],['gen','❤️ Γενική φόρμα']]},
  {k:'lvl',q:'Πόση εμπειρία έχεις στα βάρη;',o:[['beg','Αρχάριος (κάτω από 6 μήνες)'],['mid','Μέτριος (6 μήνες – 2 χρόνια)'],['adv','Προχωρημένος (2+ χρόνια)']]},
  {k:'days',q:'Πόσες μέρες τη βδομάδα μπορείς;',o:[['2','2'],['3','3'],['4','4'],['5','5'],['6','6']]},
  {k:'time',q:'Πόση ώρα έχεις για κάθε προπόνηση;',o:[['45','~45′'],['60','~60′'],['75','75′ ή παραπάνω']]},
@@ -1022,7 +1022,8 @@ const SWAP={back:{'Back Squat':'Leg Press','Front Squat':'Leg Press','Deadlift':
  knee:{'Back Squat':'Leg Press','Front Squat':'Leg Press','Walking Lunge':'Glute Bridge','Bulgarian Split Squat':'Hip Thrust','Step-up':'Glute Bridge','Leg Extension':'Seated Leg Curl','Goblet Squat':'Hip Thrust'},
  shoulder:{'Overhead Press':'Lateral Raise','Seated Dumbbell Press':'Lateral Raise','Machine Shoulder Press':'Lateral Raise','Dips':'Rope Pushdown','Barbell Bench Press':'Machine Chest Press','Upright Row':'Lateral Raise'}};
 const INJN={back:'μέση',knee:'γόνατα',shoulder:'ώμους'};
-function qzPick(a){const n=+a.days,g=a.goal,l=a.lvl;
+const GL=a=>{const g=a&&a.goal;return Array.isArray(g)?g.filter(x=>x&&x!=='none'):g?[g]:[]};
+function qzPick(a){const n=+a.days,gs=GL(a),l=a.lvl,g=gs.includes('glute')&&gs.length===1?'glute':gs.includes('str')&&!gs.includes('mass')&&!gs.includes('burn')?'str':gs.includes('mass')?'mass':gs.includes('burn')?'burn':gs.includes('str')?'str':gs.includes('glute')?'glute':'gen';
  if(n<=2)return'mini';
  if(g==='glute')return'glute';
  if(g==='burn')return l==='adv'?(n>=6?'ppl':'ul'):'burn';
@@ -1031,9 +1032,9 @@ function qzPick(a){const n=+a.days,g=a.goal,l=a.lvl;
  return n<=3?'fb':'ul'}
 function qzCalc(a){const w=+a.w,h=+a.h,age=+a.age;if(!(w>30&&h>120&&age>12))return null;
  const bmr=10*w+6.25*h-5*age+(a.sex==='f'?-161:5),act=+a.days<=2?1.375:+a.days<=4?1.5:1.65;
- const adj={burn:0.8,mass:1.1,str:1.05}[a.goal]||1;const k=Math.round(bmr*act*adj/50)*50;
- const p=Math.min(230,Math.round(w*(a.goal==='burn'?2:1.8)/5)*5);return{k,p}}
-function qzWhy(a,t){const gl={burn:'καύση λίπους',mass:'μυϊκή μάζα',str:'δύναμη',glute:'γλουτούς και πόδια',gen:'γενική φόρμα'}[a.goal],lv={beg:'αρχάριο',mid:'μέτριο',adv:'προχωρημένο'}[a.lvl];
+ const gs=GL(a),av=gs.map(x=>({burn:0.8,mass:1.1,str:1.05}[x]||1)),adj=av.length?av.reduce((x,y)=>x+y,0)/av.length:1;const k=Math.round(bmr*act*adj/50)*50;
+ const p=Math.min(230,Math.round(w*(gs.includes('burn')?2:1.8)/5)*5);return{k,p}}
+function qzWhy(a,t){const GN={burn:'καύση λίπους',mass:'μυϊκή μάζα',str:'δύναμη',glute:'γλουτούς και πόδια',gen:'γενική φόρμα'},gn=GL(a).map(x=>GN[x]).filter(Boolean),gl=gn.length>1?gn.slice(0,-1).join(', ')+' και '+gn[gn.length-1]:gn[0]||'γενική φόρμα',lv={beg:'αρχάριο',mid:'μέτριο',adv:'προχωρημένο'}[a.lvl];
  return `Για ${gl}, σε ${lv} επίπεδο, με ${a.days} μέρες τη βδομάδα, σού ταιριάζει καλύτερα το πρόγραμμα «${t.name}». ${t.desc||''}`}
 function qzResult(){const a=qz.ans,id=qzPick(a),t=TPLS.find(x=>x.id===id),c=qzCalc(a),inj=(a.inj||[]).filter(x=>x!=='none'),wds=a.wds||DEFW[+a.days]||DEFW[3];
  return `<div class="p hero qzR"><div class="kick">${ico('head')} Η πρόταση του Zero</div><h2 style="font-size:24px;margin:4px 0 6px">${esc(t.name)}</h2>
@@ -1047,7 +1048,7 @@ function qzResult(){const a=qz.ans,id=qzPick(a),t=TPLS.find(x=>x.id===id),c=qzCa
  <div class="row" style="margin-top:12px"><button class="btn hot" data-qzgo="${id}">Ξεκίνα με αυτό</button><button class="btn sm" data-qzall>Δες όλα τα προγράμματα</button><button class="btn sm" data-qzre>Από την αρχή</button></div></div>`}
 function qzHtml(){const s=QZ[qz.step],a=qz.ans,n=QZ.length;
  if(qz.step>=n)return qzResult();
- const head=`<div class="kick">${ico('head')} Zero · ερώτηση ${qz.step+1}/${n}</div><h2 style="font-size:22px;margin:6px 0 10px">${esc(s.q)}</h2><div class="qzBar"><s style="width:${Math.round(qz.step/n*100)}%"></s></div>`;
+ const head=`<div class="kick">${ico('head')} Zero · ερώτηση ${qz.step+1}/${n}</div><h2 style="font-size:22px;margin:6px 0 10px">${esc(s.q)}</h2>${s.hint?`<p class="sub" style="margin:-4px 0 8px">${esc(s.hint)}</p>`:''}<div class="qzBar"><s style="width:${Math.round(qz.step/n*100)}%"></s></div>`;
  const back=qz.step?`<button class="btn sm" data-qzback>← Πίσω</button>`:'';
  if(s.body)return `<div class="p hero">${head}<div class="qzB"><div class="row">${[['m','Άντρας'],['f','Γυναίκα']].map(([v,l])=>`<button class="fchip ${a.sex===v?'on':''}" data-qzsex="${v}" aria-pressed="${a.sex===v}">${l}</button>`).join('')}</div>
   <div class="qzG"><label>Ηλικία<input class="in" id="qzAge" inputmode="numeric" value="${esc(a.age||'')}" placeholder="π.χ. 30"></label><label>Ύψος (cm)<input class="in" id="qzH" inputmode="numeric" value="${esc(a.h||'')}" placeholder="π.χ. 178"></label><label>Βάρος (kg)<input class="in" id="qzW" inputmode="decimal" value="${esc(a.w||'')}" placeholder="π.χ. 80"></label></div>
@@ -1070,7 +1071,7 @@ document.addEventListener('click',e=>{if(!qz)return;let b;
  if((b=e.target.closest('[data-qzwd]'))){const d=+b.dataset.qzwd;let w=(qz.ans.wds||DEFW[+qz.ans.days]||DEFW[3]).slice();w=w.includes(d)?w.filter(x=>x!==d):[...w,d];if(w.length<2||w.length>6){flash('Διάλεξε από 2 έως 6 μέρες');return}qz.ans.wds=w;qz.ans.days=String(w.length);renderOnb();return}
  if((b=e.target.closest('[data-qzsex]'))){qz.ans.sex=b.dataset.qzsex;renderOnb();return}
  if(e.target.closest('[data-qznext]')){const s=QZ[qz.step];if(s&&s.body){qz.ans.age=$('qzAge').value.trim();qz.ans.h=$('qzH').value.trim();qz.ans.w=$('qzW').value.trim().replace(',','.')}
-  if(s&&s.multi&&!(qz.ans[s.k]||[]).length)qz.ans[s.k]=['none'];qz.step++;renderOnb();return}
+  if(s&&s.need&&!(qz.ans[s.k]||[]).length){flash('Διάλεξε τουλάχιστον έναν');return}if(s&&s.multi&&!(qz.ans[s.k]||[]).length)qz.ans[s.k]=['none'];qz.step++;renderOnb();return}
  if(e.target.closest('[data-qzskip]')){qz.step++;renderOnb();return}
  if(e.target.closest('[data-qzback]')){qz.step=Math.max(0,qz.step-1);renderOnb();return}
  if(e.target.closest('[data-qzre]')){qz={step:0,ans:{}};renderOnb();return}
