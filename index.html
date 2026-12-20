@@ -122,7 +122,22 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .scanP .row{gap:10px}.camBtn{display:inline-flex;align-items:center;gap:6px}.camI .ci{width:22px;height:22px}
 .scanBusy{display:flex;gap:12px;align-items:center;margin-top:12px}.scanBusy img{width:90px;height:90px;object-fit:cover;border:3px solid var(--ink);border-radius:12px}.scanBusy b{display:block}
 .dots{display:flex;gap:5px;margin-top:6px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--acc);border:2px solid var(--ink);animation:dotj .9s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes dotj{50%{transform:translateY(-6px)}}
-.scanRes{margin-top:12px}.scanTop{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.scanTop img{width:120px;height:120px;object-fit:cover;border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink)}.scanTop h3{margin:2px 0 6px;font-size:20px}
+.scanRes{margin-top:12px}
+.fPrev{margin-top:12px;padding:12px;background:var(--card2);border:2px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink)}
+.fPrev #fpN{width:100%;font-weight:800}
+.fpG{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 8px}
+.fpG label{display:grid;gap:4px;font-size:13px;font-weight:800;color:var(--dim)}
+.fpG input{width:100%;min-width:0;font-weight:800;font-size:17px;text-align:center}
+@media(max-width:420px){.fpG{grid-template-columns:repeat(2,1fr)}}
+.fPrev .chips{flex-wrap:wrap;overflow:visible;padding:4px 0}
+.sugCar{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 5px 5px 0}
+.sugCar::-webkit-scrollbar{display:none}
+.sugCar:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.sugSl{flex:0 0 100%;min-width:0;scroll-snap-align:start}
+.sugDots{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.sugDots i{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink);background:#fff}
+.sugDots i.on{background:var(--red)}
+@media(prefers-reduced-motion:reduce){.sugCar{scroll-behavior:auto}}.scanTop{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:start}.scanTop img{width:120px;height:120px;object-fit:cover;border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink)}.scanTop h3{margin:2px 0 6px;font-size:20px}
 @media(max-width:420px){.scanTop{grid-template-columns:1fr}.scanTop img{width:100%;height:auto;aspect-ratio:4/3}}
 .scanL{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}.scanL li{display:grid;grid-template-columns:1fr 70px auto;gap:8px;align-items:center;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:6px 8px}.scanL li.off{opacity:.5}.scanL label{display:flex;gap:8px;align-items:center}.scanL input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok)}.scanL .in{padding:6px;text-align:center}.scanL em{font-style:normal;font-size:12px;color:var(--dim);white-space:nowrap}
 .igMore summary{cursor:pointer;font-weight:700;font-size:14px;margin-top:10px}.rcSrc{font-size:13px;text-align:center;margin:0 0 10px}.rcSrc a{color:var(--acc2);font-weight:800}
@@ -347,6 +362,14 @@ details summary{cursor:pointer;color:var(--acc2);font-weight:800;min-height:40px
     <div id="scanOut"></div>
   </div>
   <div class="p">
+    <div class="ph"><h2>Τι έφαγες;</h2><span class="sub">γράψ’ το, ο Zero το υπολογίζει στο περίπου</span></div>
+    <form class="addf" id="fForm"><input class="in" id="fIn" placeholder="π.χ. 1 σουβλάκι κοτόπουλο με πίτα" aria-label="Τι έφαγες"><button class="btn" id="fBtn">Υπολόγισε</button></form>
+    <div id="fPrev" aria-live="polite"></div>
+    <ul class="list" id="fList" style="margin-top:12px"></ul>
+    <div id="zDay"></div>
+    <p class="note">Θερμίδες και μακροθρεπτικά είναι εκτιμήσεις, όχι ζύγισμα σε εργαστήριο.</p>
+  </div>
+  <div class="p">
     <div class="ringwrap">
       <svg id="kRing" width="140" height="140" viewBox="0 0 150 150" aria-label="Θερμίδες σήμερα"></svg>
       <div>
@@ -366,13 +389,6 @@ details summary{cursor:pointer;color:var(--acc2);font-weight:800;min-height:40px
   </div>
   <div class="p" id="supBox"></div>
   <div class="p"><div class="ph"><h2>Οδηγός συμπληρωμάτων</h2><span class="sub">τι κάνουν, δοσολογίες, πότε και γιατί</span></div><div class="chips" id="supF" role="group" aria-label="Κατηγορία"></div><div class="evLeg"><span class="evB">A</span> ισχυρά στοιχεία <span class="evB b">B</span> καλά <span class="evB c">C</span> λίγα/ανάμεικτα <span class="evB d">D</span> δεν αξίζει</div><div id="supGuide" class="supG"></div><p class="note">Γενικές πληροφορίες, όχι ιατρική οδηγία. Με θυρεοειδή ή άλλα φάρμακα, κάθε νέο συμπλήρωμα το λες πρώτα στον γιατρό σου.</p></div>
-  <div class="p">
-    <div class="ph"><h2>Τι έφαγες;</h2><span class="sub">ο Zero το υπολογίζει και το βαθμολογεί</span></div>
-    <form class="addf" id="fForm"><input class="in" id="fIn" placeholder="π.χ. 1 σουβλάκι κοτόπουλο με πίτα" aria-label="Τι έφαγες"><button class="btn hot" id="fBtn">Προσθήκη</button></form>
-    <ul class="list" id="fList" style="margin-top:12px"></ul>
-    <div id="zDay"></div>
-    <p class="note">Θερμίδες και μακροθρεπτικά είναι εκτιμήσεις, όχι ζύγισμα σε εργαστήριο.</p>
-  </div>
   <div class="p" id="tgBox"></div>
 </section>
 
@@ -449,6 +465,6 @@ details summary{cursor:pointer;color:var(--acc2);font-weight:800;min-height:40px
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script><script>window.__ZV="f9e4eb12"</script><script src="shim.js?v=f9e4eb12"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script><script>window.__ZV="34bafb49"</script><script src="shim.js?v=34bafb49"></script>
 </body>
 </html>
