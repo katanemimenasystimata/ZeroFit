@@ -789,7 +789,7 @@ addEventListener('resize',()=>{if(tourI>=0)tourShow(tourI)});
  const G=m.querySelector('.vidGo');const endOn=()=>{const on=V.duration&&V.currentTime>=V.duration-3.1;G.classList.toggle('on',!!on);if(on)V.controls=false;else V.controls=true};
  V.addEventListener('timeupdate',endOn);V.addEventListener('ended',()=>{G.classList.add('on');V.controls=false});V.addEventListener('play',endOn);
  m.addEventListener('click',e=>{if(e.target.closest('[data-vidgo]')){close();try{if($('tab-gym').hidden)go('gym')}catch(x){}try{if(!isMe()&&!program&&!qz)startQuiz();else $('onb').scrollIntoView({behavior:'smooth'})}catch(x){}return}if(e.target===m||e.target.closest('[data-vidclose]'))close()});
- document.addEventListener('click',e=>{if(e.target.closest('[data-vid]')){if(!V.src)V.src='fx/intro.mp4';G.classList.remove('on');V.controls=true;m.hidden=false;try{V.currentTime=0;V.play()}catch(x){}}});
+ document.addEventListener('click',e=>{if(e.target.closest('[data-vid]')){if(!V.src)V.src='fx/intro.mp4?v=2';G.classList.remove('on');V.controls=true;m.hidden=false;try{V.currentTime=0;V.play()}catch(x){}}});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden)close()})})();
 
 /* ---- Leaderboard: κοινό για όλους τους χρήστες ---- */
