@@ -31,9 +31,13 @@ async function callZero(body){const {data:{session}}=await sb.auth.getSession();
  if(!r.ok){const e=new Error(j.error||'error');e.code=j.error==='daily_limit'?'daily_limit':j.error==='month_cap'?'month_cap':j.error||('http_'+r.status);if(e.code==='daily_limit')flashMsg('Έφτασες τις 10 ερωτήσεις στον Zero για σήμερα. Τα λέμε αύριο 💪');if(e.code==='month_cap')flashMsg('Ο Zero ξεκουράζεται μέχρι τον επόμενο μήνα. Όλα τα άλλα δουλεύουν κανονικά.');throw e}return j}
 function flashMsg(t){try{window.flash?window.flash(t):alert(t)}catch(e){}}
 async function toB64(blob){const buf=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<buf.length;i+=32768)s+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));return btoa(s)}
-async function sample(msgs,opt){opt=opt||{};const tools=opt.tools||[];let messages=msgs.map(m=>({role:m.role,content:m.content}));let text='',first=true;
- for(let i=0;i<8;i++){const r=await callZero({messages,tools:tools.map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema})),first,max_tokens:1500});first=false;
-  messages.push({role:'assistant',content:r.content});text=(r.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();try{opt.onText&&opt.onText({text})}catch(e){}
+async function sample(msgs,opt){opt=opt||{};const tools=opt.tools||[];let messages=msgs.map(m=>({role:m.role,content:m.content}));let text='',first=true,pre='',cont=0;
+ for(let i=0;i<10;i++){const r=await callZero({messages,tools:tools.map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema})),first,max_tokens:2500});first=false;
+  const part=(r.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();text=pre&&part?pre+' '+part:(pre||part);try{opt.onText&&opt.onText({text})}catch(e){}
+  // Αν η απάντηση κόπηκε στο όριο μήκους, ζητάμε συνέχεια αντί να μείνει μισή (έως 2 φορές)
+  if(r.stop_reason==='max_tokens'){if(cont>=2||!part){text=text.replace(/[^.!;·\n]*$/,'').trim()||text;break}cont++;pre=text.replace(/[^.!;·\n]*$/,'').trim()||text;text=pre;
+   messages.push({role:'assistant',content:[{type:'text',text:pre}]});messages.push({role:'user',content:'Η απάντησή σου κόπηκε. Συνέχισε ακριβώς μετά την τελευταία ολοκληρωμένη πρόταση, χωρίς να επαναλάβεις τίποτα και χωρίς χαιρετισμό. Κλείσε σύντομα.'});continue}
+  pre='';messages.push({role:'assistant',content:r.content});
   const tus=(r.content||[]).filter(b=>b.type==='tool_use');if(r.stop_reason!=='tool_use'||!tus.length)break;
   const res=[];for(const tu of tus){const t=tools.find(x=>x.name===tu.name);try{if(!t)throw new Error('άγνωστο εργαλείο');const out=await t.execute(tu.input||{});res.push({type:'tool_result',tool_use_id:tu.id,content:JSON.stringify(out===undefined?{ok:true}:out).slice(0,20000)})}catch(e){res.push({type:'tool_result',tool_use_id:tu.id,content:String(e&&e.message||e),is_error:true})}}
   messages.push({role:'user',content:res})}
