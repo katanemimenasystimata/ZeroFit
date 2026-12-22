@@ -264,6 +264,12 @@ async function testCard(C){const {data:t,error}=await sb().rpc('zf_test_summary'
  ${t.weeks.length?`<table><tr><th>Βδομάδα από</th><th>Μπήκαν</th><th>Σταθεροί</th></tr>${t.weeks.map(w=>`<tr><td>${dd(w.week)}</td><td>${w.active}</td><td><b>${w.steady}</b></td></tr>`).join('')}</table>`:'<p class="mut">Δεν υπάρχει ακόμα μέτρηση.</p>'}
  <p style="margin:10px 0 0"><b>Από πρόσκληση: ${t.invited.length}</b> <span class="mut">Στόχος: 3 που δεν ξέρεις.</span></p>${t.invited.map(i=>`<div class="mut">${esc(i.name)}, από ${esc(i.by)}, ${dd(i.on)}</div>`).join('')}`}
 
+/* --- Ποιοι μένουν: ανά μήνα εγγραφής, τι ποσοστό άνοιξε την εφαρμογή κάθε επόμενο μήνα --- */
+async function cohortCard(C){const {data:t,error}=await sb().rpc('zf_cohorts');if(error||!Array.isArray(t)){C.textContent='Ο πίνακας ανά μήνα δεν φόρτωσε.';return}
+ const M=['Ιαν','Φεβ','Μάρ','Απρ','Μάι','Ιούν','Ιούλ','Αύγ','Σεπ','Οκτ','Νοέ','Δεκ'],mx=Math.max(1,...t.map(r=>r.active.length));
+ C.innerHTML=`<b>📅 Ποιοι μένουν</b><div class="mut">Από όσους γράφτηκαν κάθε μήνα, πόσοι άνοιξαν την εφαρμογή τους επόμενους. Μ0 είναι ο μήνας εγγραφής. Μετράει από 22/12/2026.</div>
+ ${t.length?`<div style="overflow-x:auto"><table><tr><th>Γράφτηκαν</th><th>Άτομα</th>${Array.from({length:mx},(_,i)=>`<th>Μ${i}</th>`).join('')}</tr>${t.map(r=>`<tr><td>${M[+r.month.slice(5,7)-1]} ${r.month.slice(2,4)}</td><td>${r.size}</td>${r.active.map(a=>{const p=r.size?a/r.size:0;return `<td style="background:rgba(29,155,74,${(p*.6).toFixed(2)})"><b>${Math.round(p*100)}%</b></td>`}).join('')}</tr>`).join('')}</table></div>`:'<p class="mut">Δεν υπάρχει ακόμα μέτρηση.</p>'}`}
+
 /* --- Διαχειριστής --- */
 async function openAdmin(){const B=panel('zAdm','👑 Διαχειριστής');
  const load=async()=>{let d;try{d=await fn('social',{action:'admin'})}catch(e){B.textContent='Δεν φόρτωσε: '+e.message;return}
@@ -274,8 +280,9 @@ async function openAdmin(){const B=panel('zAdm','👑 Διαχειριστής')
   <table><tr><th>Όνομα</th><th>Τελ.</th><th>Προπ. βδ.</th><th>Zero</th><th>🔔</th><th></th></tr>
   ${d.users.map(u=>`<tr><td><b>${esc(u.name||u.user)}</b>${u.name&&u.user&&u.name!==u.user?`<div class="mut">@${esc(u.user)}</div>`:''}${u.banned?'<div class="zpr">ban</div>':''}</td><td>${ago(u.lastActive)}</td><td>${u.sessWeek}</td><td>${u.aiToday}/10<div class="mut">$${u.costMonth}</div></td><td>${u.push?'✓':''}</td><td>${u.me?'εσύ':`<button class="zb ${u.banned?'gh':'red'}" data-ban="${u.uid}" data-b="${u.banned?'unban':'ban'}" style="padding:5px 8px">${u.banned?'Ξε-ban':'Ban'}</button>`}</td></tr>`).join('')}</table></div>
   <div class="card" id="zTest">Φορτώνει το τεστ…</div>
+  <div class="card" id="zCoh">Φορτώνει ο πίνακας…</div>
   <p class="mut">Το ban κλειδώνει τον λογαριασμό (δεν μπαίνει, δεν φαίνεται στην παρέα). Δεν σβήνει δεδομένα.</p>`;
-  testCard(B.querySelector('#zTest'));
+  testCard(B.querySelector('#zTest'));cohortCard(B.querySelector('#zCoh'));
   B.querySelectorAll('[data-ban]').forEach(b=>b.onclick=async()=>{const u=d.users.find(x=>x.uid===b.dataset.ban);if(!confirm((b.dataset.b==='ban'?'Ban στον ':'Ξε-ban στον ')+(u.name||u.user)+';'))return;b.disabled=true;try{await fn('social',{action:b.dataset.b,uid:b.dataset.ban})}catch(e){alert('Δεν έγινε: '+e.message)}load()});
  };load()}
 

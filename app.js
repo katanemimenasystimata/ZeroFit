@@ -372,7 +372,10 @@ function burst(word,at,cls){if(RM.matches)return;const b=document.createElement(
 const rw=()=>WORDS[Math.floor(Math.random()*WORDS.length)];
 /* ---- Tabs & sheets ---- */
 const TABS=['gym','prog','food','lib','rec','stat','bud'];
-function go(k){document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===k));TABS.forEach(t=>$('tab-'+t).hidden=t!==k);const sec=$('tab-'+k);sec.classList.remove('enter');void sec.offsetWidth;sec.classList.add('enter');clearTimeout(go.t);go.t=setTimeout(()=>sec.classList.remove('enter'),900);if(k==='stat')renderStat();if(k==='prog')renderProg();if(k==='rec')renderRec();if(k==='lib')renderLib();scrollTo(0,0)}
+function go(k){document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===k));TABS.forEach(t=>$('tab-'+t).hidden=t!==k);const sec=$('tab-'+k);sec.classList.remove('enter');void sec.offsetWidth;sec.classList.add('enter');clearTimeout(go.t);go.t=setTimeout(()=>sec.classList.remove('enter'),900);if(k==='stat')renderStat();if(k==='prog')renderProg();if(k==='rec')renderRec();if(k==='lib')renderLib();movePill();scrollTo(0,0)}
+function movePill(){const nav=document.querySelector('.tabs'),t=nav&&nav.querySelector('.tab[aria-selected=true]');if(!t||!t.offsetWidth)return;let p=nav.querySelector('.tabPill');const first=!p;if(first){p=document.createElement('span');p.className='tabPill';p.setAttribute('aria-hidden','true');nav.prepend(p)}
+ p.style.width=t.offsetWidth+'px';p.style.height=t.offsetHeight+'px';p.style.transform='translate('+t.offsetLeft+'px,'+t.offsetTop+'px)';if(first){nav.classList.add('hasPill');requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('mv')))}}
+try{new ResizeObserver(()=>movePill()).observe(document.querySelector('.tabs'))}catch(e){}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 let lastFocus=null;const closeSheet=id=>{$(id).hidden=true;if(id==='gd'){cancelAnimationFrame(heroRaf);fxStop()}if(lastFocus&&document.contains(lastFocus)&&$('pick').hidden&&$('gd').hidden&&$('rcS').hidden)lastFocus.focus()};
 const openSheet=id=>{if($('pick').hidden&&$('gd').hidden&&$('rcS').hidden)lastFocus=document.activeElement;$(id).hidden=false;setTimeout(()=>{const c=$(id).querySelector('[data-close]');c&&c.focus()},30)};
@@ -648,9 +651,27 @@ function smartTarget(ex){if(/[′″]/.test(ex.reps||''))return null;const rr=re
 function plates(kg,bar){let r=(kg-bar)/2;if(r<=0)return '';const P_=[25,20,15,10,5,2.5,1.25],out=[];for(const p of P_){while(r>=p-1e-9){out.push(p);r=Math.round((r-p)*100)/100}}return out.length?out.map(p=>fmt(p,2)).join(' + '):''}
 function warmup(kg,o){if(kg<20)return '';const bar=o&&o.e==='Μπάρα'?20:0;const st=o&&o.e==='Αλτήρες'?2:2.5;const r5=x=>Math.max(bar,Math.round(x/st)*st);return [[.5,8],[.7,4],[.85,2]].map(([p,r])=>fmt(r5(kg*p),1)+'×'+r).join(' · ')}
 let fillOpen=null;
-function targetHtml(ex,i){const t=smartTarget(ex);if(!t)return '';const o=EXI[ex.n]||{};const pl=o.e==='Μπάρα'?plates(t.kg,20):'';const wu=warmup(t.kg,o);
- return `<div class="tgtBox"><button class="tgtBtn ${t.up?'up':''}" data-fill="${i}" aria-expanded="${fillOpen===i}">${ico('target')}<span><small>${t.up?'Στόχος σήμερα · ανεβαίνουμε!':'Στόχος σήμερα'}</small><b>${fmt(t.kg,1)} kg × ${t.reps}</b></span><em>Βάλ’ το</em></button>${fillOpen===i?`<div class="tgtInfo"><p>${esc(t.why)}</p>${wu?`<p><b>Ζέσταμα:</b> ${wu}</p>`:''}${pl?`<p><b>Δίσκοι ανά πλευρά</b> (μπάρα 20): ${pl}</p>`:''}</div>`:''}</div>`}
-function fillTarget(i){const d=planFor(),ex=d.ex[i];if(!ex)return;const t=smartTarget(ex);if(!t)return;const c=cur();const a=ensureSets(c,ex).map(x=>x.done?x:{...x,kg:t.kg,reps:t.reps});c.ex[ex.n]=a;commit(c);fillOpen=i;burst(t.up?'UP!':'GO!',null);renderGym()}
+/* ---- Ενέργεια ημέρας: 1–5, ρίχνει τα κιλά-στόχο όταν είσαι χαμηλά, ποτέ δεν τα ανεβάζει ---- */
+const ENL=['Πτώμα','Πεσμένα','Εντάξει','Καλά','Φουλ'];
+const ENF={1:.8,2:.9};
+const enOf=k=>{const n=+((sessions[k]||{}).en||0);return n>=1&&n<=5?n:0};
+function dayTarget(ex){const t=smartTarget(ex),f=ENF[enOf(T)];if(!t||!f)return t;const st=(EXI[ex.n]||{}).e==='Αλτήρες'?2:2.5;let kg=Math.round(t.kg*f/st)*st;if(kg>=t.kg)kg=t.kg-st;if(kg<t.kg*.7)kg=t.kg;
+ return{kg:Math.round(kg*10)/10,reps:t.reps,why:kg<t.kg?'Χαμηλή ενέργεια σήμερα: ελαφρύτερα από τα '+fmt(t.kg,1)+' kg. Τα κανονικά κιλά γυρνάνε την επόμενη φορά.':'Τα κιλά είναι ήδη ελαφριά. Σταμάτα νωρίτερα, χωρίς πίεση.',up:0,low:1}}
+function enTip(n){if(!n)return 'Διάλεξε και προσαρμόζω τα κιλά-στόχο της ημέρας.';
+ if(n===1)return 'Κιλά περίπου 20% κάτω και κόψε ένα σετ από κάθε άσκηση με το «− Σετ». Μετράει κανονικά.';
+ if(n===2)return 'Κιλά περίπου 10% κάτω. Σταμάτα 2–3 επαναλήψεις πριν την αποτυχία.';
+ if(n===3)return 'Πάμε με το πλάνο όπως είναι.';
+ if(PAUSE()||EASE())return 'Ωραία, αλλά επιστρέφεις από διάλειμμα: μένουμε στα ελαφριά.';
+ return n===4?'Καλή μέρα για να πιάσεις όλους τους στόχους.':'Αν βγαίνει καθαρά, μία επανάληψη παραπάνω στο τελευταίο σετ.'}
+function weekGoal(){const mon=monday(now);let pl=0,dn=0,left=0;for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(mon.getDate()+i);const k=ymd(d),df=dayDef(d.getDay()),s=sessions[k];if(!df.off&&(df.ex.length||wodOf(df,{})))pl++;const w=!!(s&&s.done&&(!/^OFF/.test(s.day||'')||s.make!=null));if(w)dn++;if(k>=T&&!w)left++}return{pl,dn,left}}
+function dayCard(d){if(!ready||PAUSE()&&!d.make)return '';const off=dayDef(W).off&&!d.make,g=weekGoal(),n=enOf(T);if(off&&!g.pl)return '';const need=Math.max(0,g.pl-g.dn);
+ const msg=!need?'Έπιασες τον στόχο της εβδομάδας!':need<=g.left?(need===1?'Μένει 1 προπόνηση':'Μένουν '+need+' προπονήσεις')+' και έχεις '+(g.left===1?'1 μέρα':g.left+' μέρες')+(need<g.left?'. Αν χαθεί μία μέρα, την παίρνεις πίσω.':'.'):'Δεν βγαίνουν όλες αυτή τη βδομάδα, αλλά κάθε μία μετράει.';
+ return `<div class="p enC">${off?'':`<div class="ph"><h2>Πώς είσαι σήμερα;</h2></div><div class="enB" role="group" aria-label="Ενέργεια σήμερα, από 1 έως 5">${ENL.map((l,i)=>`<button type="button" class="${n>i?'on':''}${n===i+1?' cur':''}" data-en="${i+1}" aria-pressed="${n===i+1}"><i style="height:${10+i*5}px"></i>${l}</button>`).join('')}</div><p class="sub enT">${esc(enTip(n))}</p>`}
+ ${g.pl?`<div class="wkG"><b>Εβδομάδα ${g.dn}/${g.pl}</b><span class="wkP" aria-hidden="true">${Array.from({length:Math.max(g.pl,g.dn)},(_,i)=>`<i class="${i<g.dn?'on':''}"></i>`).join('')}</span></div><p class="sub enT">${esc(msg)}</p>`:''}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-en]');if(!b)return;if(!ready)return flash('Περίμενε λίγο να συγχρονιστεί');const c=cur(),n=+b.dataset.en;if(c.en===n)delete c.en;else c.en=n;c.at=Date.now();sessions[T]=c;save('sessions/'+T,c);renderGym();const f=document.querySelector('[data-en="'+n+'"]');if(f)f.focus({preventScroll:true})});
+function targetHtml(ex,i){const t=dayTarget(ex);if(!t)return '';const o=EXI[ex.n]||{};const pl=o.e==='Μπάρα'?plates(t.kg,20):'';const wu=warmup(t.kg,o);
+ return `<div class="tgtBox"><button class="tgtBtn ${t.up?'up':''}" data-fill="${i}" aria-expanded="${fillOpen===i}">${ico('target')}<span><small>${t.up?'Στόχος σήμερα · ανεβαίνουμε!':t.low?'Στόχος σήμερα · πιο ελαφριά':'Στόχος σήμερα'}</small><b>${fmt(t.kg,1)} kg × ${t.reps}</b></span><em>Βάλ’ το</em></button>${fillOpen===i?`<div class="tgtInfo"><p>${esc(t.why)}</p>${wu?`<p><b>Ζέσταμα:</b> ${wu}</p>`:''}${pl?`<p><b>Δίσκοι ανά πλευρά</b> (μπάρα 20): ${pl}</p>`:''}</div>`:''}</div>`}
+function fillTarget(i){const d=planFor(),ex=d.ex[i];if(!ex)return;const t=dayTarget(ex);if(!t)return;const c=cur();const a=ensureSets(c,ex).map(x=>x.done?x:{...x,kg:t.kg,reps:t.reps});c.ex[ex.n]=a;commit(c);fillOpen=i;burst(t.up?'UP!':'GO!',null);renderGym()}
 
 // ===== Zero Fit: κινηματογραφικός οδηγός με εικόνες =====
 // [εξοπλισμός εικόνας, ετικέτα Α, ετικέτα Β, τι κάνεις στο Α, τι κάνεις στο Β, σημεία κλειδιά, λέξη]
@@ -908,7 +929,13 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-dugo]'))return
  const e2=ymd(new Date(now.getTime()+6*864e5));myDu=[...cur,{id:Date.now().toString(36),vs,ex,s:T,e:e2}];lbLast='';lbSync();flash('⚔️ Η μονομαχία ξεκίνησε!');burst('FIGHT!',null,'big')});
 let myDu=null;
 /* «Ο μήνας σου» κάρτα για story */
-async function monthCard(){const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');const mk=T.slice(0,7),mn=new Date(T+'T12:00:00').toLocaleDateString('el-GR',{month:'long',year:'numeric'});
+const prevMk=()=>{const d=new Date(now.getFullYear(),now.getMonth()-1,15,12);return ymd(d).slice(0,7)};
+const monthWork=mk=>Object.keys(sessions).filter(k=>k.startsWith(mk)&&lbWork(sessions[k])).length;
+// Τις πρώτες 7 μέρες του μήνα: ο προηγούμενος είναι έτοιμος για μοίρασμα
+function monthNudge(){if(!ready||now.getDate()>7)return '';const mk=prevMk(),n=monthWork(mk);if(!n)return '';try{if(localStorage.getItem('zf_mrc')===mk)return ''}catch(e){}
+ return `<div class="p enC mrC"><div class="ph"><h2>${esc(MN[+mk.slice(5)-1])}: έτοιμος!</h2></div><p class="sub">${n===1?'1 προπόνηση':n+' προπονήσεις'} τον μήνα που πέρασε. Κάν’ τον εικόνα για story.</p><div class="row"><button class="btn" data-month="prev">Μοιράσου τον μήνα</button><button class="btn sm" data-mrcx>Όχι τώρα</button></div></div>`}
+document.addEventListener('click',e=>{if(e.target.closest('[data-mrcx]')){try{localStorage.setItem('zf_mrc',prevMk())}catch(x){}renderGym()}});
+async function monthCard(mk0){const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');const mk=mk0||T.slice(0,7),past=mk!==T.slice(0,7),mn=new Date(mk+'-15T12:00:00').toLocaleDateString('el-GR',{month:'long',year:'numeric'});
  const sk=Object.keys(sessions).filter(k=>k.startsWith(mk));const work=sk.filter(k=>lbWork(sessions[k])).length;let sets=0,vol=0;sk.forEach(k=>exNames(sessions[k]).forEach(n=>exSets(sessions[k],n).forEach(x=>{if(x.done){sets++;vol+=(+x.kg||0)*(+x.reps||0)}})));
  const bk=Object.keys(body).filter(k=>k.startsWith(mk)&&body[k].weight).sort();const dw=bk.length>1?(body[bk[bk.length-1]].weight-body[bk[0]].weight):null;
  const t=lbTable(),pos=t.findIndex(r=>r.id===UID);
@@ -916,14 +943,15 @@ async function monthCard(){const c=document.createElement('canvas');c.width=1080
  g.fillStyle='rgba(255,210,63,.08)';for(let y=0;y<1920;y+=28)for(let x=0;x<1080;x+=28){g.beginPath();g.arc(x,y,4,0,7);g.fill()}
  const av=myAv();{await new Promise(r=>{const im=new Image();im.onload=()=>{g.save();g.beginPath();g.arc(540,560,330,0,7);g.clip();g.drawImage(im,210,230,660,660);g.restore();g.lineWidth=16;g.strokeStyle='#ffd23f';g.beginPath();g.arc(540,560,338,0,7);g.stroke();r()};im.onerror=r;im.src=av?avImg(av,myLv,UID):'fx/jarvis.webp'})}
  g.textAlign='center';g.fillStyle='#fff';g.font='900 92px Inter, system-ui, sans-serif';g.fillText('Ο ΜΗΝΑΣ ΜΟΥ',540,1010);g.fillStyle='#ffd23f';g.font='800 50px Inter, system-ui, sans-serif';g.fillText(mn.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(),540,1080);
- const rows=[['🏋️ Προπονήσεις',work],['💪 Σετ',sets],['📦 Όγκος',fmt(vol)+' kg'],['⚖️ Βάρος',dw==null?'—':(dw>0?'+':'')+fmt(dw,1)+' kg'],['⭐ Επίπεδο','Lv '+myLv+' · '+TIERN[tierOf(myLv)-1]],['🏆 Leaderboard',pos>=0?'#'+(pos+1)+' από '+t.length:'—']];
- rows.forEach(([a,b],i)=>{const y=1190+i*105;g.fillStyle='rgba(255,255,255,.08)';g.fillRect(120,y-70,840,90);g.textAlign='left';g.fillStyle='#cfe8ff';g.font='700 44px Inter, system-ui, sans-serif';g.fillText(a,150,y);g.textAlign='right';g.fillStyle='#fff';g.font='900 50px Inter, system-ui, sans-serif';g.fillText(String(b),930,y)});
+ const rows=[['🏋️ Προπονήσεις',work],['💪 Σετ',sets],['📦 Όγκος',fmt(vol)+' kg'],['⚖️ Βάρος',dw==null?'—':(dw>0?'+':'')+fmt(dw,1)+' kg'],['⭐ Επίπεδο','Lv '+myLv+' · '+TIERN[tierOf(myLv)-1]],...(past?[]:[['🏆 Leaderboard',pos>=0?'#'+(pos+1)+' από '+t.length:'—']])];
+ const ens=sk.map(k=>enOf(k)).filter(Boolean);if(ens.length)rows.push(['⚡ Ενέργεια',fmt(ens.reduce((a,b)=>a+b,0)/ens.length,1)+' / 5']);const gap=rows.length>6?92:105;
+ rows.forEach(([a,b],i)=>{const y=1190+i*gap;g.fillStyle='rgba(255,255,255,.08)';g.fillRect(120,y-(gap>100?70:62),840,gap-15);g.textAlign='left';g.fillStyle='#cfe8ff';g.font='700 44px Inter, system-ui, sans-serif';g.fillText(a,150,y);g.textAlign='right';g.fillStyle='#fff';g.font='900 50px Inter, system-ui, sans-serif';g.fillText(String(b),930,y)});
  g.textAlign='center';g.fillStyle='#ff8a1f';g.font='900 64px Inter, system-ui, sans-serif';g.fillText('ZERO FIT',540,1860);
  const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)return flash('Δεν βγήκε η εικόνα');const file=new File([blob],'zero-fit-mhnas.png',{type:'image/png'});
  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Ο μήνας μου στο Zero Fit'});return}}catch(e){}
  try{const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:'zero-fit-mhnas.png',data:blob});flash('Η κάρτα αποθηκεύτηκε. Ανέβασέ τη στο story!');return}}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.code||e.message||e)))return}
  flash('Δεν γίνεται αποθήκευση από εδώ. Άνοιξε την εφαρμογή από το κινητό.')}
-document.addEventListener('click',e=>{if(e.target.closest('[data-month]'))monthCard()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-month]');if(b)monthCard(b.dataset.month==='prev'?prevMk():undefined)});
 /* ===== CrossFit: WOD, βιβλιοθήκη, δικά σου WOD, κατάταξη benchmark ===== */
 const WODLIB=[
  {n:'Fran',type:'For Time',items:['21-15-9','Thrusters 43/29 kg','Pull-ups']},
@@ -1124,6 +1152,8 @@ function renderGym(){
   h+=`<div class="p"><textarea class="in" id="sNote" rows="2" placeholder="Σημείωση προπόνησης (πώς ένιωσες, πόνος, κάτι που άλλαξες)" aria-label="Σημείωση προπόνησης">${esc(c.note||'')}</textarea></div>`}
  let tip=PF().tip?'':'1';try{if(localStorage.getItem('jf:tip'))tip=''}catch(e){}
  if(tip&&d.ex.length)h=`<div class="p tip"><div class="ph"><h2>Πώς δουλεύει</h2><button class="btn sm" data-tipok>Κατάλαβα</button></div><ol><li>Γράψε <b>κιλά</b> και <b>επαναλήψεις</b> σε κάθε σετ (μπαίνουν μόνα τους από την προηγούμενη φορά).</li><li>Πάτα <b>✓</b> μόλις τελειώσεις το σετ. Ξεκινάει μόνη της η ξεκούραση.</li><li><b>⇄ Άλλαξε</b> για άλλη άσκηση, <b>Πώς γίνεται;</b> για οδηγό.</li></ol></div>`+h;
+ try{h=dayCard(d)+h}catch(e){}
+ try{h=monthNudge()+h}catch(e){}
  try{h=nudgeCard(d,c)+h}catch(e){}
  try{renderLocB()}catch(e){}
  try{h+=wodCard(d,c)}catch(e){}
@@ -1352,7 +1382,7 @@ function stats(){
  let vol=0,sets=0,prs=0;const best={};
  sk.forEach(k=>exNames(sessions[k]).forEach(n=>exSets(sessions[k],n).forEach(s=>{if(!s.done)return;sets++;vol+=(s.kg||0)*(s.reps||0);if(s.kg>0&&s.reps>0){const v=e1(s.kg,s.reps);if(best[n]&&v>best[n]+0.01)prs++;best[n]=Math.max(best[n]||0,v)}})));
  const pf=PF(),start=pf.start||(bk.length?body[bk[0]].weight:null),lastW=bk.length?body[bk[bk.length-1]].weight:null,loss=start&&lastW?start-lastW:0;
- const consec=keys=>{let m=0,c=0,prev=null;keys.forEach(k=>{const d=new Date(k+'T12:00');c=prev&&(d-prev)/864e5<1.5?c+1:1;m=Math.max(m,c);prev=d});return m};
+ const in7=keys=>{const t=keys.map(k=>new Date(k+'T12:00').getTime());let m=0;t.forEach((a,i)=>{let n=0;for(let j=i;j<t.length&&t[j]-a<6.5*864e5;j++)n++;m=Math.max(m,n)});return m};
  const wk=Object.keys(body).filter(k=>body[k].waist).sort(),waistDrop=wk.length>1?body[wk[0]].waist-body[wk[wk.length-1]].waist:0;
  const dw=k=>new Date(k+'T12:00').getDay();
  const pDays=fk.filter(k=>{const t=targetOf(dw(k));return dayTotals(k,dw(k)).p>=t.p*0.95}),logDays=fk.filter(k=>{const f=food[k];return (f.items||[]).length||Object.keys(f.ticks||{}).length});
@@ -1368,7 +1398,7 @@ function stats(){
  const mons={};const addM=(k,f,v=1)=>{const m=k.slice(0,7);mons[m]=mons[m]||{work:0,p:0,w:[]};if(f==='w')mons[m].w.push(v);else mons[m][f]+=v};
  work.forEach(k=>addM(k,'work'));pDays.forEach(k=>addM(k,'p'));bk.forEach(k=>addM(k,'w',body[k].weight));
  const mWork=Math.max(0,...Object.values(mons).map(x=>x.work)),mP=Math.max(0,...Object.values(mons).map(x=>x.p)),mDrop=Math.max(0,...Object.values(mons).map(x=>x.w.length>1?x.w[0]-x.w[x.w.length-1]:0));
- return{work:work.length,cardio,vol,sets,prs,start,lastW,loss,goal:pf.goal,wiStreak:consec(bk),wi:bk.length,waistDrop,pDays:pDays.length,logStreak:consec(logDays),ticks,perfect:perfect.length,pStreak,pWeekMax,mWork,mP,mDrop,weeks,mons,planned,thisW}}
+ return{work:work.length,cardio,vol,sets,prs,start,lastW,loss,goal:pf.goal,wi7:in7(bk),wi:bk.length,waistDrop,pDays:pDays.length,log7:in7(logDays),ticks,perfect:perfect.length,pStreak,pWeekMax,mWork,mP,mDrop,weeks,mons,planned,thisW}}
 const BADGES=[
  ['Προπόνηση','w1','🏁','Πρώτη μέρα','Ολοκλήρωσε 1 προπόνηση',s=>s.work,1],
  ['Προπόνηση','w10','💪','Δεκάρι','10 προπονήσεις',s=>s.work,10],
@@ -1389,14 +1419,14 @@ const BADGES=[
  ['Κιλά','l3','🎯','−3 kg','−3 kg από την αρχή',s=>s.loss,3],
  ['Κιλά','l5','🔻','−5 kg','−5 kg από την αρχή',s=>s.loss,5],
  ['Κιλά','goal','🌟','Στόχος!','Έφτασες το βάρος-στόχο',s=>s.goal&&s.lastW&&s.start>s.goal?Math.min(1,(s.start-s.lastW)/(s.start-s.goal)):0,1],
- ['Κιλά','wi7','⚖️','Εβδομάδα ζυγίσματος','7 συνεχόμενες μέρες ζύγισμα',s=>s.wiStreak,7],
+ ['Κιλά','wi7','⚖️','Εβδομάδα ζυγίσματος','Ζύγισμα 5 μέρες μέσα σε 7',s=>s.wi7,5],
  ['Κιλά','wi30','📆','30 ζυγίσματα','30 καταγραφές βάρους',s=>s.wi,30],
  ['Κιλά','wa2','📏','Μέση −2 cm','Η μέση έπεσε 2 cm',s=>s.waistDrop,2],
  ['Κιλά','wa5','🩳','Μέση −5 cm','Η μέση έπεσε 5 cm',s=>s.waistDrop,5],
  ['Διατροφή','p1','🥩','Πρωτεϊνούχος','Πιάσε τον στόχο πρωτεΐνης 1 μέρα',s=>s.pDays,1],
  ['Διατροφή','p10','🍗','10 μέρες πρωτεΐνη','Στόχος πρωτεΐνης 10 μέρες',s=>s.pDays,10],
  ['Διατροφή','p50','🦾','50 μέρες πρωτεΐνη','Στόχος πρωτεΐνης 50 μέρες',s=>s.pDays,50],
- ['Διατροφή','lg7','📝','Συνέπεια','7 συνεχόμενες μέρες καταγραφή φαγητού',s=>s.logStreak,7],
+ ['Διατροφή','lg7','📝','Συνέπεια','Καταγραφή φαγητού 5 μέρες μέσα σε 7',s=>s.log7,5],
  ['Διατροφή','t50','🍽️','50 γεύματα','50 γεύματα του πλάνου τσεκαρισμένα',s=>s.ticks,50],
  ['Διατροφή','t200','🍱','200 γεύματα','200 γεύματα του πλάνου',s=>s.ticks,200],
  ['Εβδομάδα','pw','🗓️','Πρωτεΐνη εβδομάδας','Στόχος πρωτεΐνης 5 μέρες σε μία βδομάδα',s=>s.pWeekMax,5],
@@ -1419,7 +1449,7 @@ function renderSums(s){const mon=monday(now),mk=T.slice(0,7);const wkd=[];let wo
  Object.keys(sessions).forEach(k=>{if(k>=ymd(mon)&&k<=T)exNames(sessions[k]).forEach(n=>exSets(sessions[k],n).forEach(x=>{if(x.done)volW+=(x.kg||0)*(x.reps||0)}))});
  const mDays=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),mLeft=mDays-now.getDate();
  $('sums').innerHTML=`<div class="p sum"><div class="kick">Αυτή η εβδομάδα</div><div class="wkd">${wkd.map(([d,st])=>`<div class="wd ${st}"><span>${d}</span><i>${st==='ok'?'✓':st==='miss'?'✗':st==='wo'?'·':''}</i></div>`).join('')}</div><div class="kpi"><div><span class="sub">Προπονήσεις</span><b>${w.work}/${s.planned}</b></div><div><span class="sub">Μέρες πρωτεΐνης</span><b>${w.p}/7</b></div><div><span class="sub">Ζυγίσματα</span><b>${w.wi}</b></div><div><span class="sub">Όγκος</span><b>${volW>=1000?fmt(volW/1000,1)+'t':fmt(volW)}</b></div></div></div>
- <div class="p sum"><div class="kick">${MN[now.getMonth()]}</div><div class="kpi"><div><span class="sub">Προπονήσεις</span><b>${m.work}</b></div><div><span class="sub">Μέρες πρωτεΐνης</span><b>${m.p}</b></div><div><span class="sub">Βάρος μήνα</span><b>${m.w.length>1?((m.w[m.w.length-1]-m.w[0])>0?'+':'')+fmt(m.w[m.w.length-1]-m.w[0],1):'—'}</b></div><div><span class="sub">Μένουν</span><b>${mLeft}</b><span class="sub">μέρες</span></div></div><p class="note">${m.work>=20?'Μήνας-θηρίο ήδη. Σεβασμός.':m.work>=12?'Δυνατός μήνας. Πάμε για τις 20.':'Στόχος: 12 προπονήσεις τον μήνα για το πρώτο μηνιαίο επίτευγμα.'}</p></div>`}
+ <div class="p sum"><div class="kick">${MN[now.getMonth()]}</div><div class="kpi"><div><span class="sub">Προπονήσεις</span><b>${m.work}</b></div><div><span class="sub">Μέρες πρωτεΐνης</span><b>${m.p}</b></div><div><span class="sub">Βάρος μήνα</span><b>${m.w.length>1?((m.w[m.w.length-1]-m.w[0])>0?'+':'')+fmt(m.w[m.w.length-1]-m.w[0],1):'—'}</b></div><div><span class="sub">Μένουν</span><b>${mLeft}</b><span class="sub">μέρες</span></div></div><p class="note">${m.work>=20?'Μήνας-θηρίο ήδη. Σεβασμός.':m.work>=12?'Δυνατός μήνας. Πάμε για τις 20.':'Στόχος: 12 προπονήσεις τον μήνα για το πρώτο μηνιαίο επίτευγμα.'}</p>${monthWork(prevMk())?'<button class="btn sm" data-month="prev">Μοιράσου τον '+(MN[(now.getMonth()+11)%12]||'').replace(/ς$/,'')+'</button>':''}</div>`}
 
 /* ---- Πρόοδος ---- */
 function line(svg,pts,opt={}){const w=svg.clientWidth||600,h=+svg.getAttribute('height'),p=30;if(!pts.length){svg.innerHTML=`<text x="${w/2}" y="${h/2}" text-anchor="middle" fill="#4a4a4a" font-size="14">${esc(opt.empty||'Δεν υπάρχουν ακόμα δεδομένα')}</text>`;return}
