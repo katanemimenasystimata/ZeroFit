@@ -54,18 +54,33 @@ const user={id:async()=>UID,me:async()=>({id:UID}),profiles:async ids=>{const o=
 const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename||'zero-fit';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
 window.claude={use:async n=>({db,user,sample,downloads}[n]||null)};
 
+/* ---------- μέτρηση τεστ: μέρα χρήσης και πρόσκληση ---------- */
+const INV='zinv';
+(function(){try{const u=new URL(location.href),c=u.searchParams.get('i');if(!c)return;if(/^[a-z0-9]{10}$/i.test(c))localStorage.setItem(INV,c.toLowerCase());u.searchParams.delete('i');history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}})();
+const invGet=()=>{try{return localStorage.getItem(INV)||''}catch(e){return''}};
+let pinged='';
+async function ping(){const d=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Athens'});if(!UID||pinged===d)return;pinged=d;try{const {error}=await sb.rpc('zf_ping');if(error)pinged=''}catch(e){pinged=''}}
+async function claimInvite(){const c=invGet();if(!c)return;try{const {error}=await sb.rpc('zf_claim_invite',{p_code:c});if(!error)localStorage.removeItem(INV)}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ping()});
+function usageNotice(){try{if(localStorage.getItem('zusage')||document.getElementById('zUse'))return;const n=document.createElement('div');n.id='zUse';n.setAttribute('role','status');
+ n.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9990;max-width:496px;margin:0 auto;background:#fff;color:#111;border:3px solid #111;border-radius:14px;padding:10px 12px;font:14px/1.4 system-ui,-apple-system,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:3px 3px 0 #111';
+ n.innerHTML='<span style="flex:1">Κρατάμε ποιες μέρες ανοίγεις την εφαρμογή και ποιος σε κάλεσε, για να δούμε αν αξίζει να συνεχίσει.</span><button style="font:inherit;font-weight:800;padding:9px 12px;border:2px solid #111;border-radius:12px;background:#ffd23f;color:#111">Εντάξει</button>';
+ n.querySelector('button').onclick=()=>{localStorage.setItem('zusage','1');n.remove()};document.body.appendChild(n)}catch(e){}}
+
 /* ---------- σύνδεση ---------- */
 function loginUI(msg){let el=document.getElementById('zLogin');if(!el){el=document.createElement('div');el.id='zLogin';document.body.appendChild(el)}
  el.innerHTML=`<div class="zlBox"><img src="fx/jarvis.webp" alt="" class="zlAv"><div class="zlLogo">ZERO<b>FIT</b></div><p class="zlSub">Η προπόνηση της παρέας 💪</p>
  <div class="zlTabs"><button data-zt="in" class="on">Έχω λογαριασμό</button><button data-zt="up">Είμαι νέος</button></div>
- <form id="zlF"><input id="zlN" autocomplete="username" maxlength="20" placeholder="Όνομα χρήστη (π.χ. Νίκος)" required><input id="zlP" type="password" autocomplete="current-password" minlength="6" placeholder="Κωδικός (τουλάχιστον 6)" required><input id="zlP2" type="password" autocomplete="new-password" minlength="6" placeholder="Ξανά ο κωδικός" hidden><button class="zlGo" id="zlGo">Μπες</button></form>
+ <form id="zlF"><input id="zlN" autocomplete="username" maxlength="20" placeholder="Όνομα χρήστη (π.χ. Νίκος)" required><input id="zlP" type="password" autocomplete="current-password" minlength="6" placeholder="Κωδικός (τουλάχιστον 6)" required><input id="zlP2" type="password" autocomplete="new-password" minlength="6" placeholder="Ξανά ο κωδικός" hidden><input id="zlI" maxlength="10" autocomplete="off" autocapitalize="none" placeholder="Κωδικός πρόσκλησης (αν έχεις)" hidden><button class="zlGo" id="zlGo">Μπες</button></form>
  <p class="zlMsg" id="zlM">${msg?esc(msg):''}</p><p class="zlNote">Το όνομα χρήστη φαίνεται στην κατάταξη. Τον κωδικό θα τον χρειαστείς αν μπεις από άλλη συσκευή.</p></div>`;
- let mode='in';el.querySelectorAll('[data-zt]').forEach(b=>b.onclick=()=>{mode=b.dataset.zt;el.querySelectorAll('[data-zt]').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('zlP2').hidden=mode!=='up';document.getElementById('zlGo').textContent=mode==='up'?'Φτιάξε λογαριασμό':'Μπες';document.getElementById('zlP').autocomplete=mode==='up'?'new-password':'current-password'});
+ document.getElementById('zlI').value=invGet();
+ let mode='in';el.querySelectorAll('[data-zt]').forEach(b=>b.onclick=()=>{mode=b.dataset.zt;el.querySelectorAll('[data-zt]').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('zlP2').hidden=mode!=='up';document.getElementById('zlI').hidden=mode!=='up';document.getElementById('zlGo').textContent=mode==='up'?'Φτιάξε λογαριασμό':'Μπες';document.getElementById('zlP').autocomplete=mode==='up'?'new-password':'current-password'});
  document.getElementById('zlF').onsubmit=async e=>{e.preventDefault();const n=document.getElementById('zlN').value.trim(),p=document.getElementById('zlP').value,m=document.getElementById('zlM'),go=document.getElementById('zlGo');
   if(n.length<2)return m.textContent='Γράψε όνομα χρήστη.';if(p.length<6)return m.textContent='Ο κωδικός θέλει τουλάχιστον 6 χαρακτήρες.';
   go.disabled=true;m.textContent='Ένα λεπτό…';const email=await mailOf(n);
   try{if(mode==='up'){if(p!==document.getElementById('zlP2').value){go.disabled=false;return m.textContent='Οι δύο κωδικοί δεν είναι ίδιοι.'}
-    const rr=await fetch(SB_URL+'/functions/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({email,password:p,username:n})});const jj=await rr.json().catch(()=>({}));if(!rr.ok)throw new Error(jj.error==='exists'?'already registered':(jj.detail||jj.error||'signup failed'));const r=await sb.auth.signInWithPassword({email,password:p});if(r.error)throw r.error}
+    const rr=await fetch(SB_URL+'/functions/v1/signup',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({email,password:p,username:n})});const jj=await rr.json().catch(()=>({}));if(!rr.ok)throw new Error(jj.error==='exists'?'already registered':(jj.detail||jj.error||'signup failed'));const r=await sb.auth.signInWithPassword({email,password:p});if(r.error)throw r.error;
+    const ic=document.getElementById('zlI').value.trim().toLowerCase();try{ic?localStorage.setItem(INV,ic):localStorage.removeItem(INV)}catch(e){}await claimInvite()}
    else{const {error}=await sb.auth.signInWithPassword({email,password:p});if(error)throw error}
    start()}catch(err){go.disabled=false;const s=String(err&&err.message||err);m.textContent=/already registered|exists/i.test(s)?'Αυτό το όνομα υπάρχει ήδη. Διάλεξε άλλο ή πάτα «Έχω λογαριασμό».':/Invalid login/i.test(s)?'Λάθος όνομα ή κωδικός. Αν είσαι καινούριος, πάτα «Είμαι νέος».':'Κάτι δεν πήγε καλά: '+s}};
 }
@@ -74,6 +89,7 @@ async function start(){const {data:{session}}=await sb.auth.getSession();if(!ses
  try{const {data}=await sb.from('admins').select('user_id').eq('user_id',UID).maybeSingle();IS_ADMIN=!!data}catch(e){}
  window.__ZERO_HIS=IS_ADMIN?UID:'-';window.__ZERO_ADMIN=IS_ADMIN;window.__ZERO_APP=true;window.__zeroLogout=async()=>{await sb.auth.signOut();location.reload()};
  const l=document.getElementById('zLogin');if(l)l.remove();
+ ping();usageNotice();
  const s=document.createElement('script');s.src='app.js?v='+(window.__ZV||'1');document.body.appendChild(s)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
@@ -115,7 +131,8 @@ const css=`#zSet{position:fixed;inset:0;z-index:9997;background:rgba(0,0,0,.55);
 #zSet ul{margin:6px 0;padding-left:20px}#zSet .zm{font-weight:700;min-height:1.2em;margin:6px 0}`;
 function open(tab){let el=document.getElementById('zSet');if(el)el.remove();if(!document.getElementById('zSetCss')){const s=document.createElement('style');s.id='zSetCss';s.textContent=css;document.head.appendChild(s)}
  el=document.createElement('div');el.id='zSet';el.innerHTML=`<div class="zs"><div style="display:flex;justify-content:space-between;align-items:center"><h3>⚙️ Ρυθμίσεις</h3><button class="zb gh" data-x>✕</button></div>
- ${window.__ZERO_ADMIN?'<p><button class="zb" data-adm>👑 Πίνακας διαχειριστή</button></p>':''}<h4>🔔 Ειδοποιήσεις</h4><div id="zsN"></div>
+ ${window.__ZERO_ADMIN?'<p><button class="zb" data-adm>👑 Πίνακας διαχειριστή</button></p>':''}<h4>🤝 Κάλεσε φίλο</h4><p class="zn">Στείλε το δικό σου link. Έτσι ξέρουμε ότι ήρθε από σένα.</p><button class="zb" id="zsInv">Στείλε πρόσκληση</button><p class="zm" id="zsIM" role="status"></p>
+ <h4>🔔 Ειδοποιήσεις</h4><div id="zsN"></div>
  <label><input type="checkbox" id="zsT"> Η προπόνηση της ημέρας (09:30)</label>
  <label><input type="checkbox" id="zsS"> Τα συμπληρώματα στην ώρα τους</label>
  <label><input type="checkbox" id="zsC"> Η παρέα: αντιδράσεις, σχόλια, «σε πέρασε ο τάδε»</label>
@@ -126,12 +143,18 @@ function open(tab){let el=document.getElementById('zSet');if(el)el.remove();if(!
  <li><b>Κατάταξη:</b> όνομα, ήρωας, επίπεδο, σερί και ρεκόρ. Αυτά τα βλέπει όλη η παρέα. Κιλά σώματος, φαγητό και συμπληρώματα δεν φαίνονται σε κανέναν.</li>
  <li><b>Zero:</b> οι ερωτήσεις σου πάνε στο Claude (Anthropic) για να απαντηθούν. Εμείς κρατάμε μόνο πόσες έκανες τη μέρα, για το όριο των 10.</li>
  <li><b>Παρέα:</b> οι προπονήσεις σου (τίτλος, σετ, συνολικά κιλά) και τα νέα σου ρεκόρ φαίνονται στην παρέα, μαζί με αντιδράσεις και σχόλια. Κιλά σώματος, φαγητό και συμπληρώματα όχι.</li>
+ <li><b>Χρήση:</b> ποιες μέρες άνοιξες την εφαρμογή και ποιος σε κάλεσε. Όχι τι έκανες μέσα. Τα βλέπει μόνο ο διαχειριστής.</li>
  <li><b>Φωτογραφίες προόδου:</b> τις βλέπεις μόνο εσύ, με προσωρινούς ιδιωτικούς συνδέσμους.</li>
  <li><b>Ειδοποιήσεις:</b> μόνο το «κανάλι» της συσκευής σου, αν τις ενεργοποιήσεις.</li></ul>
  <p class="zn">Τα δεδομένα είναι σε server στην Ευρώπη (Ιρλανδία). Ο διαχειριστής της εφαρμογής έχει τεχνική πρόσβαση στη βάση για να τη συντηρεί. Δεν πουλάμε και δεν δίνουμε τίποτα σε κανέναν.</p>
  <h4>🗑️ Διαγραφή λογαριασμού</h4><p class="zn">Σβήνει για πάντα τον λογαριασμό και όλα σου τα δεδομένα. Δεν γυρίζει πίσω. Γράψε <b>ΔΙΑΓΡΑΦΗ</b> για να ενεργοποιηθεί το κουμπί.</p>
  <input type="text" id="zsD" placeholder="ΔΙΑΓΡΑΦΗ" autocomplete="off"><button class="zb red" id="zsDel" disabled>Διαγραφή για πάντα</button><p class="zm" id="zsDM"></p></div>`;
  document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.dataset.x!=null)el.remove()};const ab=el.querySelector('[data-adm]');if(ab)ab.onclick=()=>{el.remove();window.__zeroAdmin()};
+ el.querySelector('#zsInv').onclick=async()=>{const IM=el.querySelector('#zsIM');IM.textContent='Ένα λεπτό…';
+  const {data:code,error}=await window.__sb.rpc('zf_invite_code');if(error||!code){IM.textContent='Δεν βγήκε το link. Δοκίμασε ξανά σε λίγο.';return}
+  const url=location.origin+'/?i='+code;IM.textContent='Κωδικός: '+code;
+  if(navigator.share){try{await navigator.share({title:'Zero Fit',text:'Έλα στο Zero Fit. Αν σου ζητήσει κωδικό πρόσκλησης: '+code,url});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);IM.textContent='Το link αντιγράφηκε. Κωδικός: '+code}catch(e){IM.textContent=url}};
  const p=prefs();el.querySelector('#zsT').checked=p.train;el.querySelector('#zsS').checked=p.sup;el.querySelector('#zsC').checked=p.social;
  const M=el.querySelector('#zsM'),N=el.querySelector('#zsN');
  const saveP=async()=>{const np={train:el.querySelector('#zsT').checked,sup:el.querySelector('#zsS').checked,social:el.querySelector('#zsC').checked};localStorage.setItem(PK,JSON.stringify(np));if(await curSub())await call('push',{action:'prefs',prefs:np}).catch(()=>{});M.textContent='Αποθηκεύτηκε.'};
@@ -235,6 +258,12 @@ async function openPhotos(){const B=panel('zPho','📸 Φωτογραφίες π
     const {error}=await sb().storage.from('photos').upload(uid+'/'+name,blob,{contentType:'image/jpeg'});if(error)throw error;load()}catch(x){M.textContent='Δεν ανέβηκε: '+(x.message||x)}};
  };load()}
 
+/* --- Τεστ 4 εβδομάδων (στόχος: 8 σταθεροί, 3 νέοι από πρόσκληση) --- */
+async function testCard(C){const {data:t,error}=await sb().rpc('zf_test_summary');if(error||!t){C.textContent='Το τεστ δεν φόρτωσε.';return}
+ C.innerHTML=`<b>📊 Τεστ παρέας</b><div class="mut">${t.users} χρήστες χωρίς εσένα. Σταθερός: άνοιξε την εφαρμογή 3+ μέρες στη βδομάδα. Στόχος: 8.</div>
+ ${t.weeks.length?`<table><tr><th>Βδομάδα από</th><th>Μπήκαν</th><th>Σταθεροί</th></tr>${t.weeks.map(w=>`<tr><td>${dd(w.week)}</td><td>${w.active}</td><td><b>${w.steady}</b></td></tr>`).join('')}</table>`:'<p class="mut">Δεν υπάρχει ακόμα μέτρηση.</p>'}
+ <p style="margin:10px 0 0"><b>Από πρόσκληση: ${t.invited.length}</b> <span class="mut">Στόχος: 3 που δεν ξέρεις.</span></p>${t.invited.map(i=>`<div class="mut">${esc(i.name)}, από ${esc(i.by)}, ${dd(i.on)}</div>`).join('')}`}
+
 /* --- Διαχειριστής --- */
 async function openAdmin(){const B=panel('zAdm','👑 Διαχειριστής');
  const load=async()=>{let d;try{d=await fn('social',{action:'admin'})}catch(e){B.textContent='Δεν φόρτωσε: '+e.message;return}
@@ -244,7 +273,9 @@ async function openAdmin(){const B=panel('zAdm','👑 Διαχειριστής')
   <div class="card"><b>${d.users.length} χρήστες</b> · ενεργοί τη βδομάδα: ${d.users.filter(u=>u.lastActive&&Date.now()-new Date(u.lastActive)<7*864e5).length}
   <table><tr><th>Όνομα</th><th>Τελ.</th><th>Προπ. βδ.</th><th>Zero</th><th>🔔</th><th></th></tr>
   ${d.users.map(u=>`<tr><td><b>${esc(u.name||u.user)}</b>${u.name&&u.user&&u.name!==u.user?`<div class="mut">@${esc(u.user)}</div>`:''}${u.banned?'<div class="zpr">ban</div>':''}</td><td>${ago(u.lastActive)}</td><td>${u.sessWeek}</td><td>${u.aiToday}/10<div class="mut">$${u.costMonth}</div></td><td>${u.push?'✓':''}</td><td>${u.me?'εσύ':`<button class="zb ${u.banned?'gh':'red'}" data-ban="${u.uid}" data-b="${u.banned?'unban':'ban'}" style="padding:5px 8px">${u.banned?'Ξε-ban':'Ban'}</button>`}</td></tr>`).join('')}</table></div>
+  <div class="card" id="zTest">Φορτώνει το τεστ…</div>
   <p class="mut">Το ban κλειδώνει τον λογαριασμό (δεν μπαίνει, δεν φαίνεται στην παρέα). Δεν σβήνει δεδομένα.</p>`;
+  testCard(B.querySelector('#zTest'));
   B.querySelectorAll('[data-ban]').forEach(b=>b.onclick=async()=>{const u=d.users.find(x=>x.uid===b.dataset.ban);if(!confirm((b.dataset.b==='ban'?'Ban στον ':'Ξε-ban στον ')+(u.name||u.user)+';'))return;b.disabled=true;try{await fn('social',{action:b.dataset.b,uid:b.dataset.ban})}catch(e){alert('Δεν έγινε: '+e.message)}load()});
  };load()}
 

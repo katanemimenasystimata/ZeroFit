@@ -1,0 +1,42 @@
+\set ON_ERROR_STOP on
+create role anon; create role authenticated;
+create schema auth; grant usage on schema auth to anon, authenticated;
+create table auth.users(id uuid primary key, created_at timestamptz, raw_user_meta_data jsonb);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid',true),'')::uuid $$;
+create table public.admins(user_id uuid primary key references auth.users(id));
+create function public.is_admin() returns boolean language sql stable security definer set search_path to 'public' as $$ select exists(select 1 from public.admins where user_id=auth.uid()) $$;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant execute on functions to anon, authenticated;
+\i db/2026-12-22-test-metrics.sql
+insert into auth.users select ('00000000-0000-0000-0000-00000000000'||n)::uuid, now()-a::interval, jsonb_build_object('username','user'||n) from (values (1,'30 days'),(2,'20 days'),(3,'1 hour'),(4,'10 days')) v(n,a);
+insert into admins values ('00000000-0000-0000-0000-000000000001');
+create function pg_temp.ok(b boolean, m text) returns void language plpgsql as $$ begin if b is not true then raise exception 'FAIL %', m; end if; raise notice 'ok %', m; end $$;
+grant execute on function pg_temp.ok(boolean,text) to authenticated, anon;
+set role authenticated;
+set t.uid='00000000-0000-0000-0000-000000000002'; select zf_ping(); select zf_ping();
+select zf_invite_code() as code \gset
+select pg_temp.ok(zf_invite_code()=:'code','code is stable');
+select pg_temp.ok(not zf_claim_invite(:'code'),'self/old claim refused');
+do $$ begin perform zf_test_summary(); raise exception 'LEAK'; exception when others then if sqlerrm<>'forbidden' then raise; end if; end $$;
+do $$ begin perform * from public.usage_days; raise exception 'LEAK'; exception when insufficient_privilege then null; end $$;
+do $$ begin insert into public.referrals values (auth.uid(),auth.uid()); raise exception 'LEAK'; exception when insufficient_privilege then null; end $$;
+set t.uid='00000000-0000-0000-0000-000000000004'; select pg_temp.ok(not zf_claim_invite(:'code'),'account over 7 days refused');
+set t.uid='00000000-0000-0000-0000-000000000003'; select zf_ping();
+select pg_temp.ok(not zf_claim_invite('nope'),'bad code refused');
+select pg_temp.ok(zf_claim_invite(upper(:'code')),'new user claims');
+select pg_temp.ok(not zf_claim_invite(:'code'),'second claim refused');
+set t.uid='00000000-0000-0000-0000-000000000001'; select zf_ping();
+reset role;
+select pg_temp.ok((select count(*)=3 from usage_days),'one row per user per day');
+delete from usage_days;
+insert into usage_days select '00000000-0000-0000-0000-000000000002', date_trunc('week',now() at time zone 'Europe/Athens')::date-7+g from generate_series(0,2) g;
+insert into usage_days select '00000000-0000-0000-0000-000000000003', date_trunc('week',now() at time zone 'Europe/Athens')::date-7+g from generate_series(0,1) g;
+insert into usage_days select '00000000-0000-0000-0000-000000000001', date_trunc('week',now() at time zone 'Europe/Athens')::date-7+g from generate_series(0,4) g;
+set role authenticated;
+select pg_temp.ok((zf_test_summary()->'weeks'->0->>'active')='2' and (zf_test_summary()->'weeks'->0->>'steady')='1','weekly numbers, admin excluded');
+select pg_temp.ok(zf_test_summary()->'invited'->0->>'name'='user3' and zf_test_summary()->'invited'->0->>'by'='user2','invited list');
+set role anon;
+do $$ begin perform zf_ping(); raise exception 'LEAK'; exception when insufficient_privilege then null; end $$;
+reset role;
+delete from auth.users where id::text like '%2';
+select pg_temp.ok((select count(*)=0 from usage_days where user_id::text like '%2') and (select inviter is null from referrals),'account deletion cleans up');
