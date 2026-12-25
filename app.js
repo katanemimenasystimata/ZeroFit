@@ -500,10 +500,10 @@ function reveal(el,o){if(!el)return;const s=el.closest('[data-sub]'),sec=el.clos
 document.addEventListener('click',e=>{const b=e.target.closest('[data-subgo]');if(b){const [t,k]=b.dataset.subgo.split(':');setSub(t,k);scrollTo(0,0)}});
 // Πάτημα στην καρτέλα που είσαι ήδη: πίσω στην πρώτη ενότητα
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{const k=b.dataset.tab;if(!$('tab-'+k).hidden&&SUBS[k])setSub(k);go(k)});
-let lastFocus=null;const closeSheet=id=>{$(id).hidden=true;if(id==='gd'){cancelAnimationFrame(heroRaf);fxStop()}if(lastFocus&&document.contains(lastFocus)&&$('pick').hidden&&$('gd').hidden&&$('rcS').hidden&&$('mnu').hidden)lastFocus.focus({preventScroll:true})};
-const openSheet=id=>{if($('pick').hidden&&$('gd').hidden&&$('rcS').hidden&&$('mnu').hidden)lastFocus=document.activeElement;$(id).hidden=false;setTimeout(()=>{const c=$(id).querySelector('[data-close]');c&&c.focus()},30)};
+let lastFocus=null;const closeSheet=id=>{$(id).hidden=true;if(id==='gd'){cancelAnimationFrame(heroRaf);fxStop()}if(lastFocus&&document.contains(lastFocus)&&$('bld').hidden&&$('pick').hidden&&$('gd').hidden&&$('rcS').hidden&&$('mnu').hidden)lastFocus.focus({preventScroll:true})};
+const openSheet=id=>{if($('bld').hidden&&$('pick').hidden&&$('gd').hidden&&$('rcS').hidden&&$('mnu').hidden)lastFocus=document.activeElement;$(id).hidden=false;setTimeout(()=>{const c=$(id).querySelector('[data-close]');c&&c.focus()},30)};
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)return closeSheet(c.dataset.close);if(e.target.classList&&e.target.classList.contains('sheet'))closeSheet(e.target.id)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('mnu').hidden)closeSheet('mnu');else if(!$('rcS').hidden)closeSheet('rcS');else if(!$('gd').hidden)closeSheet('gd');else if(!$('pick').hidden)closeSheet('pick')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('mnu').hidden)closeSheet('mnu');else if(!$('rcS').hidden)closeSheet('rcS');else if(!$('gd').hidden)closeSheet('gd');else if(!$('pick').hidden)closeSheet('pick');else if(!$('bld').hidden)closeSheet('bld')}});
 
 /* ---- Zero: κινούμενος ήρωας για τον οδηγό ---- */
 const P_=(x,y)=>[x,y];
@@ -1010,6 +1010,7 @@ const TOUR=[
  ['gym','#gBody .ex','Κάθε άσκηση','Γράφεις κιλά και επαναλήψεις και πατάς ✓ σε κάθε σετ. Το «Στόχος σήμερα» σού λέει πόσα κιλά να βάλεις. Πάτα το όνομα της άσκησης για οδηγό με εικόνες.'],
  ['gym','.rest','Χρονόμετρο ξεκούρασης','Πάτα 1′30″, 2′ ή 2′30″ μετά από κάθε σετ και σε ειδοποιεί όταν τελειώσει.'],
  ['gym','#bForm','Ζύγισμα','Ζυγίσου το πρωί, νηστικός, και γράψ\' το εδώ. Στην Πρόοδο βλέπεις την πορεία.'],
+ ['prog','.chgB','Άλλαξε το πρόγραμμά σου','Εδώ είναι όλοι οι τρόποι: φτιάχνεις το δικό σου με οδηγό, διορθώνεις το τωρινό, παίρνεις ένα έτοιμο ή γυρνάς στο προηγούμενο.'],
  ['prog','#sched','Πόσες μέρες μπορείς','Διάλεξε 2 έως 6 μέρες και ποιες μέρες ακριβώς. Ισχύει μόνιμα ή μόνο για αυτή τη βδομάδα. Το κουμπί του Zero σού προτείνει πρόγραμμα με λίγες ερωτήσεις.'],
  ['prog','#tpls .tpl','Έτοιμα προγράμματα','Προγράμματα για καύση, όγκο, δύναμη, γλουτούς ή λίγο χρόνο. Πάτα ένα για λεπτομέρειες. Μπαίνουν στις μέρες που διάλεξες.'],
  ['prog','#pDays .day','Φτιάξ\' το όπως θες','Πάτα μια μέρα για να ανοίξει και μετά «Αλλαγές»: άλλαξε άσκηση (⇄), σετ και επαναλήψεις (✎), σειρά (↑) ή βγάλ\' την (×). Με το «+ Άσκηση» προσθέτεις από τη βιβλιοθήκη.'],
@@ -1041,12 +1042,14 @@ try{document.fonts.load('800 14px "Fira Sans Extra Condensed"','Ασκήσεις
 const MENU=[['Προπόνηση',[
   ['Η σημερινή προπόνηση','σετ, κιλά, χρονόμετρο','gym','γυμναστηριο σημερα ξεκουραση'],
   ['Το πρόγραμμά μου','όλη η βδομάδα','prog:week','πλανο ασκησεις αλλαγη προσθεσε'],
+  ['Άλλαξε το πρόγραμμά μου','όλοι οι τρόποι μαζί','!chg','αλλαγη νεο προγραμμα διορθωση προηγουμενο'],
+  ['Φτιάξε το δικό σου','βήμα βήμα, με οδηγό','!bld','δικο μου προγραμμα φτιαχνω custom οδηγος προπονηση'],
   ['Έτοιμα προγράμματα','όγκος, καύση, δύναμη, σπίτι','prog:tpl','push pull legs full body crossfit σπιτι γλουτοι'],
   ['Μέρες προπόνησης','ποιες και πόσες','prog:days','ημερες βδομαδα αλλαξε'],
   ['Μετακίνηση ή σούπερ σετ','άλλη μέρα, άλλη σειρά','!edit','σουπερ σετ μεταφορα αλλη μερα superset σετ επαναληψεις'],
   ['Οδηγός ασκήσεων','εικόνες και τεχνική','lib','βιβλιοθηκη ασκησεις φωτογραφιες κινηση πως γινεται'],
   ['Τραυματισμός','πλάνο αποκατάστασης','prog:inj','πονος ποναω χτυπησα αποκατασταση γονατο ωμος μεση τενοντιτιδα'],
-  ['Φτιάξε μου πρόγραμμα','με λίγες ερωτήσεις','!quiz','ερωτηματολογιο νεο αρχη κουιζ']]],
+  ['Πρόγραμμα από τον Zero','με λίγες ερωτήσεις','!quiz','ερωτηματολογιο νεο αρχη κουιζ']]],
  ['Φαγητό',[
   ['Σκάναρε το πιάτο','φωτογραφία → θερμίδες','food:day:.scanP','καμερα φωτογραφια θερμιδες'],
   ['Γράψε τι έφαγες','και βλέπεις πόσο μένει','food:day:#fForm','θερμιδες μακρο πρωτεινη ημερολογιο'],
@@ -1073,10 +1076,10 @@ const MENU=[['Προπόνηση',[
   ['Βίντεο','τι είναι το Zero Fit','!vid','βιντεο intro'],
   ['Πες μου τι θες','ή βρήκα πρόβλημα','!fb','σφαλμα bug μηνυμα ιδεα'],
   ['Ρυθμίσεις','λογαριασμός','!settings','λογαριασμος ειδοποιησεις αποσυνδεση ονομα']]]];
-const MNI={'gym':'gym','prog:week':'prog','prog:tpl':'bolt','prog:days':'tempo','!edit':'angle','lib':'lib','prog:inj':'back','!quiz':'head','food:day:.scanP':'cam','food:day:#fForm':'food','rec:list':'rec','rec:idea':'target','rec:new':'bolt','rec:list:#rNo':'hand','food:goal':'target','food:sup':'prog','food:guide':'lib','gym::#bForm':'weight','stat:graph':'line','stat:hist':'prog','stat:lb':'stat','stat:ach':'bolt','!social':'arm','!photos':'cam','bud':'head','!tab':'hand','!tour':'foot','!vid':'cam','!fb':'hand','!settings':'pause'};
+const MNI={'!chg':'angle','!bld':'arm','gym':'gym','prog:week':'prog','prog:tpl':'bolt','prog:days':'tempo','!edit':'angle','lib':'lib','prog:inj':'back','!quiz':'head','food:day:.scanP':'cam','food:day:#fForm':'food','rec:list':'rec','rec:idea':'target','rec:new':'bolt','rec:list:#rNo':'hand','food:goal':'target','food:sup':'prog','food:guide':'lib','gym::#bForm':'weight','stat:graph':'line','stat:hist':'prog','stat:lb':'stat','stat:ach':'bolt','!social':'arm','!photos':'cam','bud':'head','!tab':'hand','!tour':'foot','!vid':'cam','!fb':'hand','!settings':'pause'};
 const mnIc=d=>MNI[d]||(d.startsWith('ex:')?'gym':d.startsWith('rec#')?'rec':d.startsWith('inj#')?'back':'prog');
 const mnBtn=(t,s,d)=>`<button data-mngo="${esc(d)}">${ico(mnIc(d))}<span><b>${esc(t)}</b><small>${esc(s)}</small></span></button>`;
-function mnGo(d){closeSheet('mnu');const ACT={social:()=>window.__zeroSocial&&__zeroSocial(),photos:()=>window.__zeroPhotos&&__zeroPhotos(),settings:()=>window.__zeroSettings&&__zeroSettings(),quiz:()=>{startQuiz();qz.manual=1;renderOnb()},tab:()=>startTour(TABS.find(t=>!$('tab-'+t).hidden)),tour:()=>startTour(),
+function mnGo(d){closeSheet('mnu');if(!/^!(chg|bld)/.test(d)&&!$('bld').hidden)closeSheet('bld');const ACT={chg:()=>openBld(null),bld:()=>openBld(bNew()),bldcur:()=>bldCur(),social:()=>window.__zeroSocial&&__zeroSocial(),photos:()=>window.__zeroPhotos&&__zeroPhotos(),settings:()=>window.__zeroSettings&&__zeroSettings(),quiz:()=>{startQuiz();qz.manual=1;renderOnb()},tab:()=>startTour(TABS.find(t=>!$('tab-'+t).hidden)),tour:()=>startTour(),
   vid:()=>$('mnVid').click(),fb:()=>$('mnFb').click(),edit:()=>{go('prog');setSub('prog','week');const d=dayRaw(W).ex.length?W:(WORD.find(w=>dayRaw(w).ex.length)??W);dayOpen=dayEd=d;renderProg();const el=document.querySelector(`[data-dayo="${d}"]`);el&&el.scrollIntoView({block:'center'})}};
  if(d[0]==='!')return ACT[d.slice(1)]&&ACT[d.slice(1)]();
  if(d.startsWith('ex:'))return openGuide(d.slice(3));
@@ -1451,7 +1454,7 @@ function installCard(){return `<div class="p instC"><div class="kick">📸 Κά�
 <div><h3>🤖 Android</h3><ol><li>Άνοιξε τον σύνδεσμο στο <b>Chrome</b>.</li><li>Πάτα τις <b>⋮</b> πάνω δεξιά.</li><li>Πάτα <b>Προσθήκη στην αρχική οθόνη</b> (ή <b>Εγκατάσταση εφαρμογής</b>).</li><li>Γράψε όνομα <b>Zero Fit</b> και πάτα <b>Προσθήκη</b>.</li></ol></div></div>
 <p class="sub" style="margin-top:8px">Τα δεδομένα σου είναι στον λογαριασμό σου στο Zero Fit: τα βλέπεις από όποια συσκευή συνδεθείς.</p>
 <div class="row" style="margin-top:10px"><button class="btn sm" data-copyurl>Αντιγραφή συνδέσμου</button><button class="btn hot" data-instok>✓ Το έκανα</button></div></div>`}
-function renderOnb(){if(!isMe()&&ready&&!introAuto&&!introSeen()){introAuto=true;setTimeout(()=>{if(!introSeen()){const b=document.createElement('button');b.setAttribute('data-vid','');b.hidden=true;document.body.appendChild(b);b.click();b.remove()}},600)}const show=!isMe()&&ready&&!program;const needMode=show&&!PF().mode;if(show&&!needMode&&!qz&&!qzAll&&!isCF())qz={step:0,ans:{}};$('onb').innerHTML=(!isMe()&&ready&&!introSeen()?introCard():'')+(!isMe()&&ready&&!instSeen()?installCard():'')+(needMode?modeCard():qz&&(show||qz.manual)?qzHtml():show?`<div class="p hero"><div class="kick">Καλώς ήρθες${NAME?', '+esc(NAME):''}</div><h2 style="font-size:26px;margin-bottom:6px">Διάλεξε πρόγραμμα</h2><p class="sub">Ξεκίνα από ένα έτοιμο και άλλαξέ το μετά όπως θέλεις. Τα δεδομένα σου είναι μόνο δικά σου.</p><div class="row" style="margin-top:10px">${TPLS.filter(t=>t.id!=='alim'&&modeOk(t)).map(t=>`<button class="btn sm hot" data-tplnow="${t.id}">${esc(t.name)} · ${esc(t.days)}</button>`).join('')}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-qzstart>🧠 Ας μου προτείνει ο Zero</button></div></div>`:'')}
+function renderOnb(){if(!isMe()&&ready&&!introAuto&&!introSeen()){introAuto=true;setTimeout(()=>{if(!introSeen()){const b=document.createElement('button');b.setAttribute('data-vid','');b.hidden=true;document.body.appendChild(b);b.click();b.remove()}},600)}const show=!isMe()&&ready&&!program;const needMode=show&&!PF().mode;if(show&&!needMode&&!qz&&!qzAll&&!isCF())qz={step:0,ans:{}};$('onb').innerHTML=(!isMe()&&ready&&!introSeen()?introCard():'')+(!isMe()&&ready&&!instSeen()?installCard():'')+(needMode?modeCard():qz&&(show||qz.manual)?qzHtml():show?`<div class="p hero"><div class="kick">Καλώς ήρθες${NAME?', '+esc(NAME):''}</div><h2 style="font-size:26px;margin-bottom:6px">Διάλεξε πρόγραμμα</h2><p class="sub">Ξεκίνα από ένα έτοιμο και άλλαξέ το μετά όπως θέλεις. Τα δεδομένα σου είναι μόνο δικά σου.</p><div class="row" style="margin-top:10px">${TPLS.filter(t=>t.id!=='alim'&&modeOk(t)).map(t=>`<button class="btn sm hot" data-tplnow="${t.id}">${esc(t.name)} · ${esc(t.days)}</button>`).join('')}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-qzstart>🧠 Ας μου προτείνει ο Zero</button><button class="btn sm" data-bld>Φτιάξε το δικό σου</button></div></div>`:'')}
 function renderGym(){
  renderOnb();try{renderHero()}catch(e){}
  const d=planFor(),c=cur(),pw=planW(),rule=PAUSE()?'Μέσα στην παύση: ελαφριά κιλά, μακριά από την αποτυχία. Ό,τι πονάει στη μέση, το αφήνεις.':EASE()?'Επιστροφή μετά το διάλειμμα: ελαφρύτερα κιλά, σταματάς 3–4 επαναλήψεις πριν την αποτυχία, χωρίς dropsets. Ό,τι πονάει στη μέση, το αφήνεις.':isMe()?(T<='2026-12-20'?'Σταματάς 2–3 επαναλήψεις πριν την αποτυχία, χωρίς dropsets.':'Τελευταίο σετ κάθε άσκησης σε αποτυχία ή dropset.'):'Ανέβαινε κιλά όταν πιάνεις το πάνω όριο επαναλήψεων σε όλα τα σετ.';
@@ -1751,17 +1754,178 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset&&t.dataset.dt!=null){const p=cloneP(),w=+t.dataset.dt;const v=t.value.trim().slice(0,60);if(!v||v===DZ(p)[w].t)return;DZ(p)[w].t=v;saveProgram(p);return}
  if(t.dataset&&t.dataset.offd!=null){const p=cloneP(),w=+t.dataset.offd;DZ(p)[w].off=t.checked;if(t.checked&&!DZ(p)[w].cardio)DZ(p)[w].cardio='30–40′ cardio χαμηλής έντασης';saveProgram(p)}});
 $('libOpen').onclick=()=>openPick('browse');
-function openPick(mode,w,i){const curN=mode==='swap'?(dayRaw(w).ex[i]||{}).n:null;pick={mode,w,i,cur:curN,g:curN&&EXI[curN]?EXI[curN].g:'Όλες',q:''};$('pkQ').value='';
- $('pkT').textContent=mode==='swap'?'Άλλαξε: '+curN+' (μόνιμα, '+DN[w]+')':mode==='add'?'Νέα άσκηση · '+DN[w]:'Βιβλιοθήκη ασκήσεων';openSheet('pick');renderPick()}
+function openPick(mode,w,i){const curN=mode==='swap'?(dayRaw(w).ex[i]||{}).n:mode==='bld'&&i!=null?bl.days[bl.i].ex[i].n:null;pick={mode,w,i,cur:curN,g:curN&&EXI[curN]?EXI[curN].g:'Όλες',q:''};$('pkQ').value='';
+ $('pkT').textContent=mode==='swap'?'Άλλαξε: '+curN+' (μόνιμα, '+DN[w]+')':mode==='bld'&&curN?'Άλλαξε: '+curN:mode==='add'||mode==='bld'?'Νέα άσκηση · '+DN[w]:'Βιβλιοθήκη ασκήσεων';openSheet('pick');renderPick()}
 function renderPick(){const gs=['Όλες',...GROUPS];$('pkG').innerHTML=gs.map(g=>`<button class="fchip ${pick.g===g?'on':''}" data-pg="${esc(g)}">${esc(g)}</button>`).join('');
  const q=pick.q.toLowerCase();let L=[];(pick.g==='Όλες'||q?GROUPS:[pick.g]).forEach(g=>LIB[g].forEach(o=>L.push(o)));if(q)L=L.filter(o=>(o.n+' '+o.e+' '+o.pm+' '+o.sc+' '+o.g).toLowerCase().includes(q));
  const act=pick.mode==='browse'?'':(pick.mode==='swap'?'Αλλαγή':'Πρόσθεσε');
  $('pkL').innerHTML=L.length?L.map(o=>`<div class="pk ${o.n===pick.cur?'cur':''}"><button class="pkb" ${act?`data-pk="${esc(o.n)}"`:`data-guide="${esc(o.n)}"`}><b>${esc(o.n)}</b><span>${esc(o.pm)} · ${esc(o.e)}</span></button><button class="x" data-guide="${esc(o.n)}" aria-label="Οδηγός για ${esc(o.n)}">ⓘ</button></div>`).join(''):'<p class="sub" style="margin-top:10px">Δεν βρέθηκε κάτι.</p>';
  const own=$('pkOwn');own.hidden=!(q&&act);own.textContent='+ Δική μου άσκηση: «'+pick.q.slice(0,40)+'»'}
 $('pkQ').oninput=()=>{pick.q=$('pkQ').value.trim();renderPick()};
-function choose(name){burst('SWAP!',null);const p=cloneP();if(pick.mode==='swap'){const ex=DZ(p)[pick.w].ex[pick.i];const old=ex.n;if(grpOf(name)&&grpOf(name)!==grpOf(old))ex.reps=defReps(name);ex.n=name;ex.rest=defRest(name,ex.reps);const done=exSets(sessions[T],old).some(x=>x.done);flash(old+' → '+name+(done?' · τα σημερινά σετ του '+old+' μένουν στο ιστορικό':''))}else{DZ(p)[pick.w].off=false;DZ(p)[pick.w].ex.push(T_(name,2,defReps(name)));flash('Μπήκε: '+name+' ('+DN[pick.w]+')')}closeSheet('pick');saveProgram(p)}
+function choose(name){if(pick.mode==='bld')return bPick(name);burst('SWAP!',null);const p=cloneP();if(pick.mode==='swap'){const ex=DZ(p)[pick.w].ex[pick.i];const old=ex.n;if(grpOf(name)&&grpOf(name)!==grpOf(old))ex.reps=defReps(name);ex.n=name;ex.rest=defRest(name,ex.reps);const done=exSets(sessions[T],old).some(x=>x.done);flash(old+' → '+name+(done?' · τα σημερινά σετ του '+old+' μένουν στο ιστορικό':''))}else{DZ(p)[pick.w].off=false;DZ(p)[pick.w].ex.push(T_(name,2,defReps(name)));flash('Μπήκε: '+name+' ('+DN[pick.w]+')')}closeSheet('pick');saveProgram(p)}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-pg]');if(g){pick.g=g.dataset.pg;renderPick();return}const c=e.target.closest('[data-pk]');if(c){choose(c.dataset.pk)}});
 $('pkOwn').onclick=()=>{if(pick&&pick.q)choose(pick.q.slice(0,60))};
+
+/* ---- «Άλλαξε το πρόγραμμά μου» και «Φτιάξε το δικό σου» με οδηγό ---- */
+const bRe=(g,r)=>e=>{const x=EXI[e.n];return !!x&&x.g===g&&(!r||r(x))};
+// Θέσεις μιας μέρας: [τίτλος, γιατί, ποια άσκηση την καλύπτει, προτάσεις με σειρά, βασική;]
+const BSL={
+ chestU:['Πάνω στήθος','Πίεση σε επικλινή πάγκο, για γεμάτο πάνω μέρος.',bRe('Στήθος',x=>/Πάνω/.test(x.pm)),['Incline Dumbbell Press','Incline Machine Press','Incline Barbell Bench Press','Smith Incline Press','Deficit Push-up'],1],
+ chestF:['Άνοιγμα στήθους','Τεντώνει και απομονώνει το στήθος μετά τις πιέσεις.',bRe('Στήθος',x=>/Fly|Pec Deck|Pullover|Svend/.test(x.n)),['Cable Fly','Pec Deck','Dumbbell Fly'],0],
+ chest:['Πίεση στήθους','Η βασική για στήθος. Δουλεύει και τρικέφαλο.',bRe('Στήθος',x=>!/Fly|Pec Deck|Pullover|Svend/.test(x.n)),['Machine Chest Press','Dumbbell Bench Press','Barbell Bench Press','Push-up','Chest Dips'],1],
+ pullV:['Τράβηγμα από πάνω','Έλξη ή τροχαλία, για πλάτος στην πλάτη.',bRe('Πλάτη',x=>/Pull|Chin/.test(x.n)&&!/Rack/.test(x.n)),['Lat Pulldown','Pull-up','Neutral-Grip Lat Pulldown','Assisted Pull-up'],1],
+ row:['Κωπηλατική','Τράβηγμα προς το σώμα, για πάχος στην πλάτη.',bRe('Πλάτη',x=>/Row/.test(x.n)),['Chest-Supported Row','One-Arm Dumbbell Row','Seated Cable Row','Barbell Row','Inverted Row'],1],
+ pullO:['Απομόνωση πλάτης','Πλάτη χωρίς να κουράζονται οι δικέφαλοι.',bRe('Πλάτη',x=>/Pullover|Straight-Arm|Single-Arm/.test(x.n)),['Cable Pullover','Straight-Arm Pulldown','Single-Arm Lat Pulldown'],0],
+ shP:['Πίεση ώμων','Μπροστινοί ώμοι και τρικέφαλος.',bRe('Ώμοι',x=>/Press/.test(x.n)),['Seated Dumbbell Press','Machine Shoulder Press','Overhead Press'],1],
+ shL:['Πλάγιοι ώμοι','Αυτοί σε δείχνουν πιο φαρδύ. Ελαφριά και καθαρά.',bRe('Ώμοι',x=>/Πλάγιοι/.test(x.pm)),['Lateral Raise','Cable Lateral Raise','Machine Lateral Raise'],0],
+ shR:['Πίσω ώμοι','Ισορροπούν τις πιέσεις και κρατούν σωστή στάση.',bRe('Ώμοι',x=>/[Ππ]ίσω/.test(x.pm)),['Reverse Pec Deck','Face Pull','Rear Delt Fly'],0],
+ bi:['Δικέφαλοι','Κουλούρια, αφού έχεις κάνει πλάτη.',bRe('Δικέφαλοι'),['Dumbbell Curl','EZ-Bar Curl','Cable Curl','Incline Dumbbell Curl'],0],
+ bi2:['Δικέφαλοι, δεύτερη','Άλλη γωνία, για πιο γεμάτο μπράτσο.',bRe('Δικέφαλοι'),['Hammer Curl','Rope Hammer Curl','Preacher Curl'],0],
+ tri:['Τρικέφαλοι','Είναι τα δύο τρίτα του μπράτσου.',bRe('Τρικέφαλοι'),['Rope Pushdown','Triceps Pushdown','Overhead Dumbbell Extension','Bench Dips','Diamond Push-up'],0],
+ tri2:['Τρικέφαλοι, δεύτερη','Χέρια πάνω από το κεφάλι, για τη μακριά κεφαλή.',bRe('Τρικέφαλοι'),['Overhead Triceps Extension','Skull Crusher','Dumbbell Kickback','Diamond Push-up'],0],
+ quad:['Κάθισμα ή πρέσα','Η βασική για πόδια. Μπαίνει πρώτη, όσο είσαι φρέσκος.',bRe('Τετρακέφαλοι',x=>!/Extension|Sissy|Nordic/.test(x.n)),['Leg Press','Hack Squat','Back Squat','Goblet Squat','Cossack Squat'],1],
+ quad2:['Δεύτερη για τετρακέφαλο','Εκτάσεις ή προβολές, για να τελειώσει ο μυς.',bRe('Τετρακέφαλοι'),['Leg Extension','Bulgarian Split Squat','Reverse Lunge','Reverse Nordic'],0],
+ hamH:['Άρση για πίσω μηρό','Σπρώχνεις τη λεκάνη πίσω με ίσια πλάτη.',bRe('Οπίσθιοι μηριαίοι',x=>!/Curl/.test(x.n)),['Romanian Deadlift','Dumbbell Romanian Deadlift','Single-Leg RDL'],1],
+ hamC:['Κάμψη για πίσω μηρό','Λυγίζει το γόνατο, το κομμάτι που δεν πιάνουν οι άρσεις.',bRe('Οπίσθιοι μηριαίοι',x=>/Curl/.test(x.n)),['Seated Leg Curl','Lying Leg Curl','Standing Leg Curl'],0],
+ glute:['Γλουτοί','Δύναμη στη λεκάνη, βοηθά και τη μέση.',bRe('Γλουτοί'),['Machine Hip Thrust','Hip Thrust','Glute Bridge'],1],
+ calf:['Γάμπες','Θέλουν παύση κάτω και πλήρη κίνηση.',bRe('Γάμπες'),['Standing Calf Raise','Seated Calf Raise','Single-Leg Calf Raise'],0],
+ abs:['Κορμός','Στο τέλος, για να μη σε κουράσει στις βασικές.',bRe('Κοιλιακοί'),['Cable Crunch','Hanging Knee Raise','Reverse Crunch','Plank','Dead Bug'],0]};
+// Τύποι ημέρας: [όνομα, θέσεις]
+const BTY={
+ fa:['Όλο το σώμα Α',['quad','chest','row','hamC','shL','abs']],
+ fb:['Όλο το σώμα Β',['hamH','pullV','chestU','quad2','bi','tri']],
+ fc:['Όλο το σώμα Γ',['glute','shP','row','quad2','shR','calf']],
+ ua:['Πάνω μέρος Α',['chest','row','shP','pullV','bi','tri']],
+ ub:['Πάνω μέρος Β',['pullV','chestU','row','shL','shR','bi2','tri2']],
+ la:['Κάτω μέρος Α',['quad','hamH','quad2','hamC','calf','abs']],
+ lb:['Κάτω μέρος Β',['hamH','quad','glute','hamC','calf','abs']],
+ ph:['Push · στήθος, ώμοι, τρικέφαλοι',['chest','shP','chestU','shL','tri']],
+ pl:['Pull · πλάτη, δικέφαλοι',['pullV','row','pullO','shR','bi','bi2']],
+ lg:['Legs · πόδια, κορμός',['quad','hamH','quad2','hamC','calf','abs']],
+ mc:['Στήθος και τρικέφαλοι',['chest','chestU','chestF','tri','tri2']],
+ mb:['Πλάτη και δικέφαλοι',['pullV','row','pullO','bi','bi2']],
+ ms:['Ώμοι και κορμός',['shP','shL','shR','abs','calf']],
+ ma:['Χέρια',['bi','tri','bi2','tri2','shL']]};
+// Χωρίσματα: [κλειδί, όνομα, εξήγηση, σειρά για n μέρες ή null αν δεν ταιριάζει]
+const bCyc=(a,n)=>Array.from({length:n},(_,i)=>a[i%a.length]);
+const BSP=[
+ ['full','Όλο το σώμα','Κάθε φορά λίγο απ’ όλα. Αν χάσεις μια μέρα, δεν μένει κανένας μυς πίσω.',n=>n<=4||bl&&bl.eq==='bw'?bCyc(['fa','fb','fc'],n):null],
+ ['ul','Πάνω / Κάτω','Μία μέρα πάνω, μία κάτω. Κάθε μυς δουλεύει δύο φορές.',n=>n===2||n===4||n===6?bCyc(['ua','la','ub','lb'],n):null],
+ ['ppl','Push / Pull / Legs','Χωρίζεις σε σπρώξιμο, τράβηγμα και πόδια.',n=>n===3||n===6?bCyc(['ph','pl','lg'],n):null],
+ ['mix','Πάνω / Κάτω + Push / Pull / Legs','Για 5 μέρες: κάθε μυς δύο φορές, με μια πιο ήρεμη αρχή.',n=>n===5?['ua','la','ph','pl','lg']:null],
+ ['mus','Ένας μυς τη μέρα','Πολλή δουλειά σε έναν μυ, αλλά μόνο μία φορά τη βδομάδα.',n=>n>=4?['mc','mb','lg','ms','ma','lb'].slice(0,n):null],
+ ['own','Τελείως δικό μου','Άδειες μέρες. Βάζεις ό,τι θέλεις και στο τέλος σου κάνω έλεγχο.',n=>Array(n).fill('')]];
+// Χωρίς όργανα δεν γεμίζουν μέρες για πλάτη ή ώμους μόνο: μένουν τα χωρίσματα που βγαίνουν
+const bSpl=n=>BSP.filter(x=>x[3](n)&&!(bl.eq==='bw'&&!['full','own'].includes(x[0]))&&!(bl.eq==='db'&&x[0]==='mus'));
+const bRec=n=>n<=3||bl.eq==='bw'?'full':n===4?'ul':n===5?'mix':'ppl';
+const BGO={mass:['Όγκος','μεγαλύτεροι μύες'],str:['Δύναμη','περισσότερα κιλά στις βασικές'],fit:['Γράμμωση και φόρμα','κρατάς μυ, καις και αντέχεις']},BLV={beg:['Αρχάριος','έως 6 μήνες'],mid:['Μέτριος','6 μήνες έως 2 χρόνια'],adv:['Έμπειρος','πάνω από 2 χρόνια']},BEQ={gym:['Γυμναστήριο','όλα τα όργανα'],db:['Σπίτι με αλτήρες','και κάτι γερό να πατάς'],bw:['Μόνο το σώμα','χωρίς εξοπλισμό']};
+const bEqOk=(n,eq)=>{const x=EXI[n];if(!x)return false;if(eq==='gym')return true;if(/Bench Press|Incline|Pull-up|Chin-up|Hanging|Inverted|Chest Dips|Preacher|Fly$/.test(n)&&n!=='Rear Delt Fly')return false;return x.e==='Σώμα'||(eq==='db'&&x.e==='Αλτήρες')};
+// Ό,τι φορτώνει σημείο που δήλωσε ότι πονάει δεν προτείνεται
+const bBad=()=>{const s=new Set();((P().quiz||{}).inj||[]).forEach(k=>[SWAP,HOME_SWAP].forEach(m=>Object.keys(m[k]||{}).forEach(n=>s.add(n))));return s};
+const bSug=(sl,used)=>{const bad=bBad();return BSL[sl][3].filter(n=>bEqOk(n,bl.eq)&&!bad.has(n)&&!used.includes(n))};
+function bEx(n,comp){const g=grpOf(n),hold=/Plank|Hold|Hang$|L-Sit|Wall Sit/.test(n),str=bl.goal==='str',fit=bl.goal==='fit',sets=comp&&bl.lvl!=='beg'?3:2;
+ if(g==='Cardio')return T_(n,1,'10–20′');if(hold)return{n,sets:2,reps:'30–45″',rest:60};if(/Walk$|Carry/.test(n)&&g!=='Τετρακέφαλοι')return{n,sets:2,reps:'30–40 m',rest:90};
+ if(comp&&!['Σώμα'].includes((EXI[n]||{}).e))return{n,sets,reps:str?'4–6':fit?'8–12':'6–10',rest:str?240:fit?120:180};
+ return{n,sets,reps:(EXI[n]||{}).e==='Σώμα'?'8–15':fit?'12–15':'10–15',rest:90}}
+const bIsC=n=>Object.values(BSL).some(s=>s[4]&&s[2]({n}));
+// Ποια άσκηση καλύπτει ποια θέση (κάθε άσκηση μία φορά, πρώτα ό,τι προτείνεται ρητά)
+function bCover(d){const sl=(BTY[d.ty]||['',[]])[1].filter(s=>BSL[s][3].some(n=>bEqOk(n,bl.eq))),used=new Set(),o={};
+ sl.forEach(s=>{const i=d.ex.findIndex((e,j)=>!used.has(j)&&BSL[s][3].includes(e.n));if(i>=0){used.add(i);o[s]=d.ex[i].n}});
+ sl.forEach(s=>{if(o[s])return;const i=d.ex.findIndex((e,j)=>!used.has(j)&&BSL[s][2](e));if(i>=0){used.add(i);o[s]=d.ex[i].n}});return sl.map(s=>[s,o[s]||''])}
+let bl=null;const bKey=()=>'jf_bld_'+(UID||'x');
+const bSave=()=>{try{bl?localStorage.setItem(bKey(),JSON.stringify(bl)):localStorage.removeItem(bKey())}catch(e){}};
+const bLoad=()=>{try{const x=JSON.parse(localStorage.getItem(bKey()));return x&&x.wds&&Array.isArray(x.days)?x:null}catch(e){return null}};
+const bNew=()=>{const q=P().quiz||{},n=trainW(P().days).filter(w=>w!=null),t=P().tpl||'';return{step:0,goal:q.goal&&[].concat(q.goal).includes('str')?'str':[].concat(q.goal||[]).includes('burn')?'fit':'mass',lvl:BLV[q.lvl]?q.lvl:'mid',eq:t==='home_bw'?'bw':/^home/.test(t)?'db':'gym',wds:n.length>=2&&n.length<=6?n:DEFW[3].slice(),sp:'',key:'',days:[],i:0,name:'Το πρόγραμμά μου'}};
+function bMake(){const n=bl.wds.length,S=BSP.find(x=>x[0]===bl.sp),ty=S?S[3](n)||Array(n).fill(''):Array(n).fill(''),k=bl.sp+':'+n;if(bl.key===k&&bl.days.length===n)return;
+ const old=bl.days.slice(),free=!S||bl.sp==='own';bl.days=ty.map((t,i)=>{if(free)return old[i]||{t:'Προπόνηση '+(i+1),ty:'',ex:[]};const j=old.findIndex(o=>o&&o.ty===t);if(j>=0)return old.splice(j,1)[0];const nth=ty.slice(0,i).filter(x=>x===t).length;return{t:BTY[t][0]+(nth?' ('+(nth+1)+'η)':''),ty:t,ex:[]}});bl.key=k;bl.i=0}
+function bFill(d){bCover(d).forEach(([s,has])=>{if(has)return;const used=d.ex.map(e=>e.n);
+  // στη δεύτερη ίδια μέρα προτίμησε άλλη άσκηση από την πρώτη
+  const oth=bl.days.filter(x=>x!==d).flatMap(x=>x.ex.map(e=>e.n)),c=bSug(s,used),n=c.find(x=>!oth.includes(x))||c[0];if(n)d.ex.push(bEx(n,BSL[s][4]))});bSort(d)}
+function bSort(d){const g=[];d.ex.forEach(e=>{const l=g[g.length-1];if(e.ss&&l&&l[0].ss===e.ss)l.push(e);else g.push([e])});const r=e=>grpOf(e.n)==='Cardio'?3:grpOf(e.n)==='Κοιλιακοί'?2:bIsC(e.n)?0:1;d.ex=g.map((x,i)=>[x,i]).sort((a,b)=>r(a[0][0])-r(b[0][0])||a[1]-b[1]).flatMap(x=>x[0])}
+const BMU=[['Στήθος',/στήθος/i],['Πλάτη',/πλάτη|ραχιαίος/i],['Ώμοι',/ώμο/i],['Δικέφαλοι',/(^|[ ,])δικέφαλο/i],['Τρικέφαλοι',/τρικέφαλο/i],['Τετρακέφαλοι',/τετρακέφαλο/i],['Οπίσθιοι μηριαίοι',/οπίσθι/i],['Γλουτοί',/γλουτ/i],['Γάμπες',/γάμπ|γαστροκν/i],['Κοιλιακοί',/κοιλιακ|κορμό/i]];
+// Σετ τη βδομάδα ανά μυ: 1 για τον κύριο, μισό για όποιον βοηθάει
+function bVol(){const v={};BMU.forEach(([g])=>v[g]=0);bl.days.forEach(d=>d.ex.forEach(e=>{const x=EXI[e.n];if(!x||x.g==='Cardio')return;BMU.forEach(([g,r])=>{if(x.g===g)v[g]+=+e.sets||0;else if(r.test(x.pm+', '+x.sc))v[g]+=(+e.sets||0)/2})}));return v}
+const bRange=g=>{const b={beg:[4,12],mid:[6,16],adv:[8,20]}[bl.lvl];return ['Στήθος','Τετρακέφαλοι'].includes(g)?b:g==='Πλάτη'?[b[0],b[1]+4]:g==='Ώμοι'?[b[0]-2,b[1]+4]:['Γάμπες','Κοιλιακοί'].includes(g)?[bl.lvl==='adv'?4:2,b[1]]:[b[0]-2,b[1]]};
+const bMin=d=>d.ex.length?Math.round((5*60+d.ex.reduce((a,e)=>a+(+e.sets||0)*(45+(e.ss?(+e.rest||90)/2:(+e.rest||90))),0))/60/5)*5:0;
+function bDayTips(d){const o=[],real=d.ex.filter(e=>grpOf(e.n)!=='Cardio');if(!d.ex.length)return o;
+ if(real.length>8)o.push('Έχεις '+real.length+' ασκήσεις. Από 8 και πάνω οι τελευταίες γίνονται με μισή δύναμη: κράτα 5 έως 7.');
+ const c=d.ex.findIndex(e=>bIsC(e.n)),iso=d.ex.findIndex(e=>EXI[e.n]&&!bIsC(e.n)&&grpOf(e.n)!=='Cardio');if(c>=0&&iso>=0&&d.ex.slice(iso).some(e=>bIsC(e.n)))o.push('Βάλε πρώτα τις μεγάλες ασκήσεις και μετά τις μικρές.|sort');
+ if(d.ex.some(e=>+e.sets>4))o.push('Πάνω από 4 σετ στην ίδια άσκηση σπάνια αξίζουν. Καλύτερα 2 με 3 δυνατά.');
+ const bad=bBad(),h=d.ex.filter(e=>bad.has(e.n)).map(e=>e.n);if(h.length)o.push('Έχεις δηλώσει ενόχληση, και αυτές φορτώνουν το σημείο: '+h.join(', ')+'. Άλλαξέ τες αν πονάς.');
+ if(bMin(d)>90)o.push('Βγαίνει περίπου '+bMin(d)+'′. Πάνω από 90′ πέφτει η απόδοση.');return o}
+function bCheck(){const v=bVol(),o=[];const low=BMU.map(x=>x[0]).filter(g=>v[g]<bRange(g)[0]),hi=BMU.map(x=>x[0]).filter(g=>v[g]>bRange(g)[1]),none=low.filter(g=>!v[g]);
+ if(none.length)o.push('Δεν δουλεύεις καθόλου: '+none.join(', ')+'.');const lw=low.filter(g=>v[g]);if(lw.length)o.push('Λίγη δουλειά για: '+lw.join(', ')+'. Βάλε ένα σετ ή μία άσκηση ακόμα.');if(hi.length)o.push('Πολλή δουλειά για: '+hi.join(', ')+'. Βγάλε μερικά σετ, αλλιώς δεν προλαβαίνεις να ξεκουραστείς.');
+ if(bl.eq==='bw'&&v['Πλάτη']<bRange('Πλάτη')[0])o.push('Η πλάτη χωρίς όργανο δουλεύει λίγο. Αν βρεις μονόζυγο, βάλε έλξεις.');
+ const push=v['Στήθος'],pull=v['Πλάτη'];if(pull&&push>pull*1.5)o.push('Σπρώχνεις πολύ περισσότερο απ’ όσο τραβάς. Βάλε μία κωπηλατική για να προσέχεις τους ώμους.');
+ // βαριές βασικές για τον ίδιο μυ σε συνεχόμενες μέρες
+ const H=d=>new Set(d.ex.filter(e=>bIsC(e.n)).map(e=>grpOf(e.n))),adj=[];bl.wds.forEach((w,i)=>{const j=bl.wds.indexOf((w+1)%7);if(j<0)return;const a=H(bl.days[i]),c=[...H(bl.days[j])].filter(g=>a.has(g));if(c.length)adj.push(DS[w]+'–'+DS[(w+1)%7]+' ('+c.join(', ')+')')});
+ if(adj.length)o.push('Ίδιος μυς δύο μέρες στη σειρά: '+adj.join(' · ')+'. Αν γίνεται, άφησε μία μέρα ανάμεσα.');
+ bl.days.forEach((d,i)=>bDayTips(d).forEach(t=>o.push(DN[bl.wds[i]]+': '+t.split('|')[0])));return o}
+const bGuide=(t,L)=>`<details class="bGd" ${bl.gd===false||bl.step===3&&(bl.i||bl.days[bl.i].ex.length)?'':'open'}><summary>${ico('head')}<b>Οδηγός · ${t}</b></summary><ul>${L.map(x=>`<li>${x}</li>`).join('')}</ul></details>`;
+const bOpt=(k,M,cur)=>`<div class="bOp">${Object.entries(M).map(([v,[n,s]])=>`<button data-bset="${k}|${v}" aria-pressed="${cur===v}"><b>${n}</b><small>${s}</small></button>`).join('')}</div>`;
+const BST=['Στόχος','Μέρες','Χώρισμα','Ασκήσεις','Έλεγχος'];
+function bStep(){const s=bl.step,a=P().quiz||{};
+ if(s===0)return bGuide('από πού ξεκινάς',['<b>Όγκος:</b> 6 έως 10 επαναλήψεις στις μεγάλες, 10 έως 15 στις μικρές.','<b>Δύναμη:</b> 4 έως 6 στις μεγάλες, με 4′ ξεκούραση.','<b>Γράμμωση:</b> τα κιλά στη μπάρα μένουν ψηλά. Το λίπος φεύγει κυρίως από το φαγητό.','Από αυτά σου βάζω μόνος μου σετ, επαναλήψεις και ξεκούραση. Τα αλλάζεις μετά.'])+
+  (a.health==='care'||a.health==='preg'?`<div class="wkBan">Έχεις γράψει ότι θέλεις προσοχή με την υγεία σου. Δείξε το πρόγραμμα στον γιατρό σου πριν ξεκινήσεις.</div>`:'')+
+  `<div class="schQ">Τι θέλεις;</div>${bOpt('goal',BGO,bl.goal)}<div class="schQ">Πόσο καιρό γυμνάζεσαι;</div>${bOpt('lvl',BLV,bl.lvl)}<div class="schQ">Τι έχεις;</div>${bOpt('eq',BEQ,bl.eq)}`;
+ if(s===1){const n=bl.wds.length;return bGuide('πόσες μέρες',['Διάλεξε όσες μπορείς <b>κάθε</b> βδομάδα, όχι όσες θα ήθελες.','3 με 4 μέρες φτάνουν για τους περισσότερους.','Άφησε μία μέρα κενή ανάμεσα όπου μπορείς. Ο μυς μεγαλώνει όταν ξεκουράζεται.'])+
+  `<div class="schQ">Πόσες;</div><div class="row">${[2,3,4,5,6].map(x=>`<button class="fchip ${n===x?'on':''}" data-bn="${x}" aria-pressed="${n===x}">${x}</button>`).join('')}</div><div class="schQ">Ποιες;</div><div class="wdRow">${WORD.map(d=>`<button class="wd ${bl.wds.includes(d)?'on':''}" data-bw="${d}" aria-pressed="${bl.wds.includes(d)}" aria-label="${DN[d]}">${DS[d]}</button>`).join('')}</div>`+(bl.lvl==='beg'&&n>4?'<p class="note">Για αρχάριο, 5 και 6 μέρες είναι πολλές. Με 3 θα δεις το ίδιο αποτέλεσμα και θα ξεκουράζεσαι.</p>':'')}
+ if(s===2){const n=bl.wds.length,L=bSpl(n),r=bRec(n);return bGuide('πώς μοιράζεις τους μυς',['Κάθε μυς θέλει δουλειά <b>δύο φορές</b> τη βδομάδα, αν γίνεται.','Το χώρισμα μετράει λιγότερο από το να μη χάνεις μέρες.','Μπορείς να αλλάξεις γνώμη μετά: ό,τι ταιριάζει, μένει.'])+
+  `<div class="bOp one">${bl.sp==='cur'?`<button data-bset="sp|cur" aria-pressed="true"><b>Το τωρινό μου</b><small>Όπως είναι τώρα, για να το διορθώσεις.</small></button>`:''}${L.map(([k,nm,ds,f])=>`<button data-bset="sp|${k}" aria-pressed="${bl.sp===k}"><b>${nm}${k===r?' <span class="tcur">ΤΑΙΡΙΑΖΕΙ ΣΕ '+n+' ΜΕΡΕΣ</span>':''}</b><small>${ds}</small>${k!=='own'?`<small class="bSq">${f(n).map((t,i)=>DS[bl.wds[i]]+': '+BTY[t][0].split(' · ')[0]).join(' · ')}</small>`:''}</button>`).join('')}</div>`}
+ if(s===3){const i=bl.i,d=bl.days[i],cv=bCover(d),miss=cv.filter(x=>!x[1]),tips=bDayTips(d),used=d.ex.map(e=>e.n);
+  return bGuide('πώς γεμίζεις μια μέρα',['Πρώτα οι μεγάλες ασκήσεις, μετά οι μικρές, κορμός στο τέλος.','5 έως 7 ασκήσεις, 2 με 3 δυνατά σετ στην καθεμία.','Σταματάς 1 με 3 επαναλήψεις πριν χαλάσει η τεχνική.','Κράτα τις ίδιες ασκήσεις 6 με 8 εβδομάδες, για να βλέπεις ότι ανεβαίνεις.'])+
+  `<div class="bDs" role="group" aria-label="Μέρες">${bl.days.map((x,j)=>`<button data-bi="${j}" aria-pressed="${j===i}"><b>${DS[bl.wds[j]]}</b><small>${x.ex.length?x.ex.length+' ασκ.':'άδεια'}</small></button>`).join('')}</div>
+  <label class="bNm">Όνομα ημέρας<input class="in" data-bt value="${esc(d.t)}" maxlength="60"></label>
+  ${miss.length?`<button class="btn hot" data-bfill style="margin:4px 0 10px">${d.ex.length?'Συμπλήρωσε ό,τι λείπει':'Γέμισέ τη για μένα'}</button>`:''}
+  ${d.ex.length?`<ul class="list bL">${d.ex.map((e,j)=>`<li><div class="pn"><button class="lnk" data-guide="${esc(e.n)}">${esc(e.n)}</button><span>${esc(grpOf(e.n)||'δική σου')} · ξεκούραση ${Math.round((+e.rest||90)/60*10)/10}′${e.ss?' · σούπερ σετ':''}</span></div><div class="bCt"><button class="x" data-bx="${j}|sw" aria-label="Άλλαξε ${esc(e.n)}">⇄</button><button class="x" data-bx="${j}|up" ${j?'':'disabled'} aria-label="Πιο πάνω, ${esc(e.n)}">↑</button><button class="x" data-bx="${j}|rm" aria-label="Βγάλε ${esc(e.n)}">×</button></div><div class="bCt bC2"><span class="bSt"><button class="x" data-bs="${j}|-1" aria-label="Λιγότερα σετ, ${esc(e.n)}">−</button><b>${e.sets} σετ</b><button class="x" data-bs="${j}|1" aria-label="Περισσότερα σετ, ${esc(e.n)}">+</button></span><input class="in" data-br="${j}" value="${esc(e.reps)}" maxlength="20" aria-label="Επαναλήψεις, ${esc(e.n)}"><span class="sub" aria-hidden="true">επαν.</span></div></li>`).join('')}</ul>`:''}
+  <div class="row" style="margin-top:10px"><button class="btn sm" data-badd>+ Όποια άσκηση θέλω</button>${d.ex.length?`<span class="sub">περίπου ${bMin(d)}′</span>`:''}</div>
+  ${tips.map(t=>{const [x,f]=t.split('|');return `<div class="bTp">${esc(x)}${f?'<button class="btn sm" data-bsort>Βάλ’ τες σε σειρά</button>':''}</div>`}).join('')}
+  ${miss.length?`<div class="schQ">${d.ex.length?'Λείπουν ακόμα':'Τι θέλει αυτή η μέρα'}</div>${miss.map(([sl])=>`<div class="bMs"><b>${BSL[sl][0]}</b><small>${BSL[sl][1]}</small><div class="row">${bSug(sl,used).slice(0,3).map(n=>`<button class="fchip" data-bput="${sl}|${esc(n)}">+ ${esc(n)}</button>`).join('')}</div></div>`).join('')}`:cv.length?'<div class="bTp ok">Η μέρα έχει όλα όσα χρειάζεται.</div>':''}`}
+ const v=bVol(),tips=bCheck();return bGuide('τι κοιτάω',['Μετράω πόσα σετ παίρνει κάθε μυς τη βδομάδα. Όποιος μόνο βοηθάει μετράει μισό.','Τα όρια είναι ένας καλός οδηγός για το επίπεδό σου, όχι νόμος.','Κάθε 3 με 4 μήνες κάνε μία ελαφριά βδομάδα.'])+
+  `<label class="bNm">Όνομα προγράμματος<input class="in" data-bname value="${esc(bl.name)}" maxlength="50"></label>
+  <ul class="qzL">${bl.days.map((d,i)=>`<li><b>${DN[bl.wds[i]]}:</b> ${esc(d.t)} · ${d.ex.length} ${d.ex.length===1?'άσκηση':'ασκήσεις'}${d.ex.length?' · '+bMin(d)+'′':''}</li>`).join('')}</ul>
+  <div class="schQ">Σετ τη βδομάδα</div><div class="bV">${BMU.map(([g])=>{const [lo,hi]=bRange(g),x=v[g],st=x<lo?'lo':x>hi?'hi':'ok';return `<div class="${st}"><span>${g==='Οπίσθιοι μηριαίοι'?'Πίσω μηρός':g==='Κοιλιακοί'?'Κορμός':g}</span><i><s style="width:${Math.min(100,x/(hi*1.25)*100)}%"></s><u style="left:${lo/(hi*1.25)*100}%;width:${(hi-lo)/(hi*1.25)*100}%"></u></i><b>${fmt(x,1)}</b><em>${st==='ok'?'καλά':st==='lo'?'λίγο':'πολύ'}</em></div>`}).join('')}</div><p class="note">Η καλή περιοχή είναι ανάμεσα στις δύο διάστικτες γραμμές.</p>
+  ${tips.length?tips.map(t=>`<div class="bTp">${esc(t)}</div>`).join(''):'<div class="bTp ok">Ισορροπημένο. Δεν έχω να διορθώσω κάτι.</div>'}
+  <div class="row" style="margin-top:14px"><button class="btn hot" data-bgo="perm">Βάλ’ το στο πλάνο μου</button><button class="btn" data-bgo="week">Μόνο για αυτή τη βδομάδα</button></div><p class="note">Το τωρινό σου κρατιέται. Γυρνάς πίσω από το «Άλλαξε το πρόγραμμά μου».</p>`}
+function renderBld(top){const box=$('bld').querySelector('.sheetIn'),y=box.scrollTop;
+ if(!bl){const dr=bLoad(),has=trainW(P().days).length>0;$('bldT').textContent='Άλλαξε το πρόγραμμά μου';const o=[['!bld','Φτιάξε το δικό σου','με οδηγό σε κάθε βήμα','gym'],...(has?[['!bldcur','Διόρθωσε το τωρινό με οδηγό','σου δείχνω τι λείπει','target']]:[]),['!quiz','Να μου το φτιάξει ο Zero','απαντάς λίγες ερωτήσεις','head'],['prog:tpl','Πάρε ένα έτοιμο','όγκος, δύναμη, σπίτι','bolt'],...(has?[['!edit','Άλλαξε μόνο λίγες ασκήσεις','μέσα στη μέρα','angle'],['prog:days','Άλλαξε μέρες','ποιες και πόσες','tempo']]:[])];
+  $('bldB').innerHTML=`<p class="sub">Τώρα έχεις: <b>${esc(P().name||'Πρόγραμμα')}</b></p>${dr?`<div class="wkBan">Έχεις ένα πρόγραμμα στη μέση, στο βήμα «${BST[dr.step]||BST[0]}».<button class="btn sm hot" data-bres>Συνέχισέ το</button></div>`:''}<div class="mnR">${o.map(([d,t,s,i])=>`<button data-mngo="${d}">${ico(i)}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>${progPrev?`<div class="row" style="margin-top:14px"><button class="btn sm" data-undoprog>↩ Γύρνα στο προηγούμενο (${esc(progPrev.name||'πρόγραμμα')})</button></div>`:''}`}
+ else{bSave();$('bldT').textContent='Φτιάξε το δικό σου';const last=bl.step===4;
+  $('bldB').innerHTML=`<div class="bPr" role="group" aria-label="Βήματα">${BST.map((t,i)=>`<button data-bstep="${i}" ${i>bl.step?'disabled':''} ${i===bl.step?'aria-current="step"':''}><i>${i+1}</i>${t}</button>`).join('')}</div>${bStep()}<div class="bNv">${bl.step?'<button class="btn" '+(bl.step===3&&bl.i?'data-bi="'+(bl.i-1):'data-bstep="'+(bl.step-1))+'">← Πίσω</button>':'<button class="btn" data-bquit>← Επιλογές</button>'}${last?'':`<button class="btn hot" data-bnext>${bl.step===3?(bl.i<bl.days.length-1?'Επόμενη μέρα →':'Έλεγχος →'):'Συνέχεια →'}</button>`}</div>`}
+ box.scrollTop=top?0:y}
+const openBld=x=>{bl=x;if($('bld').hidden)openSheet('bld');renderBld(1)};
+function bldCur(){const p=P(),w=trainW(p.days);if(w.length>6||w.length<1){openBld(bNew());return}const n=bNew();n.wds=w;n.sp='cur';n.key='cur:'+w.length;n.name=p.name||n.name;if(p.own){['goal','lvl','eq'].forEach(k=>{if(p.own[k])n[k]=p.own[k]})}n.days=w.map(k=>{const d=JSON.parse(JSON.stringify(p.days[k]||p.days[String(k)]));return{...d,ty:d.ty||''}});n.step=3;openBld(n)}
+function bPick(name){const d=bl.days[bl.i],i=pick.i;if(d.ex.some((e,j)=>e.n===name&&j!==i)){flash('Την έχεις ήδη σε αυτή τη μέρα');return}const e=bEx(name,bIsC(name));if(i!=null){if(d.ex[i].ss)e.ss=d.ex[i].ss;d.ex[i]=e}else d.ex.push(e);closeSheet('pick');renderBld()}
+function bGo(sc){const em=bl.days.findIndex(d=>!d.ex.length);if(em>=0){bl.step=3;bl.i=em;renderBld(1);flash('Η '+DN[bl.wds[em]]+' είναι άδεια. Βάλε ασκήσεις ή βγάλε τη μέρα.');return}
+ const cur=P(),days={};WORD.forEach(w=>{const i=bl.wds.indexOf(w),o=cur.days[w]||cur.days[String(w)];if(i>=0){const d=JSON.parse(JSON.stringify(bl.days[i]));if(!d.ty)delete d.ty;d.off=false;days[w]=d}else days[w]=o&&(o.off||!(o.ex||[]).length)?JSON.parse(JSON.stringify(o)):OFFD(w===0?'OFF · ξεκούραση':'OFF · ξεκούραση ή cardio')});
+ const name=(bl.name||'').trim()||'Το πρόγραμμά μου',care=['care','preg'].includes((cur.quiz||{}).health);let p;
+ if(sc==='week'){p=cloneP();p.week={start:weekStart(T),name,days}}
+ else{p={name,rules:bl.sp==='cur'&&cur.rules?cur.rules:RULES2+(bl.goal==='str'?' Στις μεγάλες ασκήσεις ξεκουράζεσαι 3–4′.':'')+(care?' Μόνο με το ΟΚ του γιατρού σου.':''),tpl:bl.eq==='gym'?'own':'home_own',own:{goal:bl.goal,lvl:bl.lvl,eq:bl.eq},days};if(cur.quiz)p.quiz=cur.quiz;if(cur.pause)p.pause=cur.pause;progPrev={...JSON.parse(JSON.stringify(cur)),savedAt:Date.now()};save('program/prev',progPrev)}
+ bl=null;bSave();schW=null;armed=null;dayOpen=null;dayEd=null;qz=null;qzAll=false;closeSheet('bld');saveProgram(p);renderAll();go('prog');setSub('prog','week');burst('NEW!',null,'big');flash(sc==='week'?'Μπήκε για αυτή τη βδομάδα. Από Δευτέρα γυρνάς στο κανονικό.':'Το πρόγραμμά σου είναι έτοιμο: '+name)}
+document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
+ if(q('[data-chg]')){openBld(null);return}
+ if(q('[data-bld]')){openBld(bNew());return}
+ if($('bld').hidden)return;
+ if(q('[data-undoprog]')){closeSheet('bld');return}
+ if(q('[data-bres]')){openBld(bLoad());return}
+ if(!bl)return;
+ if((b=q('.bGd summary'))){bl.gd=!b.parentNode.open?undefined:false;bSave();return}
+ if(q('[data-bquit]')){bSave();bl=null;renderBld(1);return}
+ if((b=q('[data-bset]'))){const [k,v]=b.dataset.bset.split('|');bl[k]=v;renderBld();return}
+ if((b=q('[data-bn]'))){bl.wds=DEFW[+b.dataset.bn].slice();renderBld();return}
+ if((b=q('[data-bw]'))){const d=+b.dataset.bw,w=bl.wds.includes(d)?bl.wds.filter(x=>x!==d):[...bl.wds,d].sort((x,y)=>WORD.indexOf(x)-WORD.indexOf(y));if(w.length<2||w.length>6){flash('Διάλεξε από 2 έως 6 μέρες');return}bl.wds=w;renderBld();return}
+ if((b=q('[data-bstep]'))){bl.step=+b.dataset.bstep;renderBld(1);return}
+ if(q('[data-bnext]')){const n=bl.wds.length;if(bl.step===1){if(bl.sp!=='cur'&&!bSpl(n).some(x=>x[0]===bl.sp))bl.sp=bRec(n);bl.step=2}else if(bl.step===2){bMake();bl.step=3}else if(bl.step===3&&bl.i<bl.days.length-1)bl.i++;else bl.step++;renderBld(1);return}
+ if((b=q('[data-bgo]'))){bGo(b.dataset.bgo);return}
+ const d=bl.days[bl.i];if(!d)return;
+ if((b=q('[data-bi]'))){bl.i=+b.dataset.bi;renderBld();return}
+ if(q('[data-bfill]')){bFill(d);renderBld();return}
+ if(q('[data-bsort]')){bSort(d);renderBld();return}
+ if((b=q('[data-bput]'))){const [s,n]=b.dataset.bput.split('|');d.ex.push(bEx(n,BSL[s][4]));renderBld();flash('Μπήκε: '+n);return}
+ if((b=q('[data-bs]'))){const [i,x]=b.dataset.bs.split('|').map(Number);d.ex[i].sets=Math.max(1,Math.min(10,(+d.ex[i].sets||2)+x));renderBld();return}
+ if(q('[data-badd]')){openPick('bld',bl.wds[bl.i]);return}
+ if((b=q('[data-bx]'))){const [i,a]=b.dataset.bx.split('|');if(a==='sw'){openPick('bld',bl.wds[bl.i],+i);return}if(a==='rm')d.ex.splice(+i,1);else if(+i)[d.ex[+i-1],d.ex[+i]]=[d.ex[+i],d.ex[+i-1]];renderBld()}});
+document.addEventListener('change',e=>{const t=e.target;if(!bl||!t.dataset)return;const d=bl.days[bl.i];if(t.dataset.bname!=null)bl.name=t.value.trim().slice(0,50);else if(d&&t.dataset.bt!=null)d.t=t.value.trim().slice(0,60)||d.t;else if(d&&t.dataset.br!=null)d.ex[+t.dataset.br].reps=t.value.trim().slice(0,20)||d.ex[+t.dataset.br].reps;else return;bSave()});
 
 /* ---- Διατροφή ---- */
 function dayFood(k=T){return food[k]||{items:[],ticks:{}}}
@@ -2398,5 +2562,5 @@ const to=setTimeout(()=>{if(!ready)local()},12000);
  else{const st=await desk.install?.state?.();const b=$('install');if(st==='available'){b.hidden=false;b.onclick=()=>desk.install.request().catch(()=>{})}else if(st==='installed'&&desk.install.open){b.hidden=false;b.textContent='Άνοιγμα εφαρμογής';b.onclick=()=>desk.install.open().catch(()=>{})}}}catch(e){}})();
 addEventListener('resize',()=>{if(!$('tab-stat').hidden)renderStat()});
 setInterval(()=>{const n=new Date();if(ymd(n)!==T){now=n;T=ymd(n);W=n.getDay();setToday();renderAll()}},60000);
-try{window.__jf={MENU,SUBS,setSub,mnGo,RHV,RHC,RHQ,RHP,RHK,RHR,TPLS,RECIPES,FXC,FXONE,fxKey,fxSrc,eatOk,moveDay,ssToggle,ssOf,SUPS,openGuide,SWAP,HOME_SWAP,RH,RHSW,RHTXT,plainGr,RHK,saveProfile,SYS,go,ownCtx:()=>ownCtx(),openOwn:q=>openOwnClaude(q),setFood:x=>setFood(x),applyTemplate,myWB,wbRows,nudgeList,myWods,wodOf,planFor,cur,getSess:()=>sessions,T:()=>T,xpCalc,lvOf,questsFor,renderHero,avPicker,levelUp,monthCard,myDP,renderOnb,setSess:x=>{sessions=x},lbCrowns,getNotes:()=>lbNotes,setUID:x=>{UID=x;ready=true},lbLine,setLB:x=>{LB=x;renderLB();renderGym()},lbTable,lbEx,myBests,startTour,tourShow,installCard,startQuiz,qzPick,qzCalc,getQz:()=>qz,P,DZ,trainW,dayDef,dayRaw,PAUSE,saveProgram,cloneP,EXI,smartTarget,plates,warmup,planFor,setScan:x=>{scanRes=x;renderScan()},igParse,scanTotals}}catch(e){}
+try{window.__jf={BSP,BTY,BSL,bldT:{open:x=>openBld(x),make:o=>{bl={...bNew(),...o};bMake();bl.days.forEach(bFill);return{bl,v:bVol(),tips:bCheck()}},get:()=>bl,cur:bldCur},MENU,SUBS,setSub,mnGo,RHV,RHC,RHQ,RHP,RHK,RHR,TPLS,RECIPES,FXC,FXONE,fxKey,fxSrc,eatOk,moveDay,ssToggle,ssOf,SUPS,openGuide,SWAP,HOME_SWAP,RH,RHSW,RHTXT,plainGr,RHK,saveProfile,SYS,go,ownCtx:()=>ownCtx(),openOwn:q=>openOwnClaude(q),setFood:x=>setFood(x),applyTemplate,myWB,wbRows,nudgeList,myWods,wodOf,planFor,cur,getSess:()=>sessions,T:()=>T,xpCalc,lvOf,questsFor,renderHero,avPicker,levelUp,monthCard,myDP,renderOnb,setSess:x=>{sessions=x},lbCrowns,getNotes:()=>lbNotes,setUID:x=>{UID=x;ready=true},lbLine,setLB:x=>{LB=x;renderLB();renderGym()},lbTable,lbEx,myBests,startTour,tourShow,installCard,startQuiz,qzPick,qzCalc,getQz:()=>qz,P,DZ,trainW,dayDef,dayRaw,PAUSE,saveProgram,cloneP,EXI,smartTarget,plates,warmup,planFor,setScan:x=>{scanRes=x;renderScan()},igParse,scanTotals}}catch(e){}
 }
