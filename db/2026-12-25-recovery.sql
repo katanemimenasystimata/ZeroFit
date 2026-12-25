@@ -22,6 +22,7 @@ create index on public.reset_tokens (user_id);
 alter table public.recovery_requests enable row level security;
 alter table public.reset_tokens enable row level security;
 revoke all on public.recovery_requests, public.reset_tokens from anon, authenticated;
+grant select, insert, update, delete on public.recovery_requests, public.reset_tokens to service_role;
 
 create function public.zf_recovery_list() returns jsonb
 language plpgsql stable security definer set search_path to '' as $$
