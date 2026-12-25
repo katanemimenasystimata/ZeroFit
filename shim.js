@@ -72,8 +72,9 @@ function loginUI(msg){let el=document.getElementById('zLogin');if(!el){el=docume
  el.innerHTML=`<div class="zlBox"><img src="fx/jarvis.webp" alt="" class="zlAv"><div class="zlLogo">ZERO<b>FIT</b></div><p class="zlSub">Η προπόνηση της παρέας 💪</p>
  <div class="zlTabs"><button data-zt="in" class="on">Έχω λογαριασμό</button><button data-zt="up">Είμαι νέος</button></div>
  <form id="zlF"><input id="zlN" autocomplete="username" maxlength="20" placeholder="Όνομα χρήστη (π.χ. Νίκος)" required><input id="zlP" type="password" autocomplete="current-password" minlength="6" placeholder="Κωδικός (τουλάχιστον 6)" required><input id="zlP2" type="password" autocomplete="new-password" minlength="6" placeholder="Ξανά ο κωδικός" hidden><input id="zlI" maxlength="10" autocomplete="off" autocapitalize="none" placeholder="Κωδικός πρόσκλησης (αν έχεις)" hidden><button class="zlGo" id="zlGo">Μπες</button></form>
+ <button class="zlLink" id="zlForgot">Ξέχασα τα στοιχεία μου</button>
  <p class="zlMsg" id="zlM">${msg?esc(msg):''}</p><p class="zlNote">Το όνομα χρήστη φαίνεται στην κατάταξη. Τον κωδικό θα τον χρειαστείς αν μπεις από άλλη συσκευή.</p></div>`;
- document.getElementById('zlI').value=invGet();
+ document.getElementById('zlI').value=invGet();document.getElementById('zlForgot').onclick=forgotUI;
  let mode='in';el.querySelectorAll('[data-zt]').forEach(b=>b.onclick=()=>{mode=b.dataset.zt;el.querySelectorAll('[data-zt]').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('zlP2').hidden=mode!=='up';document.getElementById('zlI').hidden=mode!=='up';document.getElementById('zlGo').textContent=mode==='up'?'Φτιάξε λογαριασμό':'Μπες';document.getElementById('zlP').autocomplete=mode==='up'?'new-password':'current-password'});
  document.getElementById('zlF').onsubmit=async e=>{e.preventDefault();const n=document.getElementById('zlN').value.trim(),p=document.getElementById('zlP').value,m=document.getElementById('zlM'),go=document.getElementById('zlGo');
   if(n.length<2)return m.textContent='Γράψε όνομα χρήστη.';if(p.length<6)return m.textContent='Ο κωδικός θέλει τουλάχιστον 6 χαρακτήρες.';
@@ -84,12 +85,45 @@ function loginUI(msg){let el=document.getElementById('zLogin');if(!el){el=docume
    else{const {error}=await sb.auth.signInWithPassword({email,password:p});if(error)throw error}
    start()}catch(err){go.disabled=false;const s=String(err&&err.message||err);m.textContent=/already registered|exists/i.test(s)?'Αυτό το όνομα υπάρχει ήδη. Διάλεξε άλλο ή πάτα «Έχω λογαριασμό».':/Invalid login/i.test(s)?'Λάθος όνομα ή κωδικός. Αν είσαι καινούριος, πάτα «Είμαι νέος».':'Κάτι δεν πήγε καλά: '+s}};
 }
-async function start(){const {data:{session}}=await sb.auth.getSession();if(!session){loginUI();return}
+/* ---------- ξέχασα τα στοιχεία μου ---------- */
+async function recover(body){const r=await fetch(SB_URL+'/functions/v1/recover',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('http_'+r.status));return j}
+function loginBox(html){let el=document.getElementById('zLogin');if(!el){el=document.createElement('div');el.id='zLogin';document.body.appendChild(el)}el.innerHTML=`<div class="zlBox"><div class="zlLogo">ZERO<b>FIT</b></div>${html}</div>`;return el}
+function forgotUI(){const el=loginBox(`<p class="zlSub">Τι ξέχασες;</p>
+ <div class="zlTabs three"><button data-k="password" class="on" aria-pressed="true">Κωδικό</button><button data-k="username" aria-pressed="false">Όνομα χρήστη</button><button data-k="both" aria-pressed="false">Και τα δύο</button></div>
+ <form id="zlF"><input id="zfU" autocomplete="username" maxlength="20" placeholder="Όνομα χρήστη" aria-label="Όνομα χρήστη" required><input id="zfW" autocomplete="name" maxlength="60" minlength="2" placeholder="Ποιος είσαι (ονοματεπώνυμο)" aria-label="Ονοματεπώνυμο" required><input id="zfC" maxlength="80" minlength="3" placeholder="Κινητό ή Instagram" aria-label="Κινητό ή Instagram" required><button class="zlGo" id="zlGo">Στείλε αίτημα</button></form>
+ <p class="zlMsg" id="zlM" role="status"></p><p class="zlNote">Το αίτημα πάει στον διαχειριστή και θα σου απαντήσει εκεί που έγραψες. Μη γράψεις πουθενά τον κωδικό σου.</p><button class="zlLink" id="zlBack">Πίσω στη σύνδεση</button>`);
+ let kind='password';const U=el.querySelector('#zfU');
+ el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;el.querySelectorAll('[data-k]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});U.hidden=U.disabled=kind!=='password'});
+ el.querySelector('#zlBack').onclick=()=>loginUI();
+ el.querySelector('#zlF').onsubmit=async e=>{e.preventDefault();const go=el.querySelector('#zlGo'),m=el.querySelector('#zlM');go.disabled=true;m.textContent='Στέλνω…';
+  try{await recover({action:'request',kind,username:U.value,who:el.querySelector('#zfW').value,contact:el.querySelector('#zfC').value});
+   loginBox('<p class="zlSub" role="status">Το αίτημα έφυγε ✅</p><p>Θα σου απαντήσει ο διαχειριστής. Αν ξέχασες τον κωδικό, θα πάρεις έναν σύνδεσμο για να βάλεις καινούριο.</p><button class="zlGo" id="zlBack">Εντάξει</button>').querySelector('#zlBack').onclick=()=>loginUI()}
+  catch(x){go.disabled=false;m.textContent=x.message==='too_many'?'Έχουν σταλεί πολλά αιτήματα. Δοκίμασε ξανά σε μία ώρα.':x.message==='bad_input'?'Συμπλήρωσε όλα τα πεδία.':'Δεν στάλθηκε. Έλεγξε τη σύνδεσή σου και ξαναδοκίμασε.'}}}
+function resetUI(token){const el=loginBox(`<p class="zlSub">Βάλε καινούριο κωδικό</p>
+ <form id="zlF"><input id="zrP" type="password" autocomplete="new-password" minlength="6" maxlength="72" placeholder="Νέος κωδικός (τουλάχιστον 6)" aria-label="Νέος κωδικός" required><input id="zrP2" type="password" autocomplete="new-password" minlength="6" maxlength="72" placeholder="Ξανά ο κωδικός" aria-label="Ξανά ο κωδικός" required><button class="zlGo" id="zlGo">Αποθήκευση</button></form><p class="zlMsg" id="zlM" role="status"></p><button class="zlLink" id="zlBack">Πίσω στη σύνδεση</button>`);
+ const leave=()=>{history.replaceState(null,'','/');start()};
+ el.querySelector('#zlBack').onclick=leave;
+ el.querySelector('#zlF').onsubmit=async e=>{e.preventDefault();const p=el.querySelector('#zrP').value,go=el.querySelector('#zlGo'),m=el.querySelector('#zlM');
+  if(p!==el.querySelector('#zrP2').value)return m.textContent='Οι δύο κωδικοί δεν είναι ίδιοι.';
+  go.disabled=true;m.textContent='Ένα λεπτό…';
+  try{const r=await recover({action:'reset',token,password:p});history.replaceState(null,'','/');await sb.auth.signInWithPassword({email:r.email,password:p});
+   loginBox(`<p class="zlSub" role="status">Έτοιμος ✅</p><p>Το όνομα χρήστη σου είναι <b>${esc(r.username)}</b>.</p><p class="zlNote">Αν έχεις το Zero Fit στην οθόνη Αφετηρίας, άνοιξέ το από εκεί και μπες με αυτό το όνομα και τον νέο κωδικό.</p><button class="zlGo" id="zlBack" style="margin-top:14px">Μπες</button>`).querySelector('#zlBack').onclick=leave}
+  catch(x){go.disabled=false;m.textContent=x.message==='bad_token'?'Ο σύνδεσμος έληξε ή έχει χρησιμοποιηθεί. Ζήτα καινούριο.':'Δεν άλλαξε ο κωδικός. Ξαναδοκίμασε.'}}}
+/* ειδοποίηση μέσα στην εφαρμογή, για την περίπτωση που δεν φανεί το push */
+async function recoveryNotice(){if(!IS_ADMIN)return;const {data}=await sb.rpc('zf_recovery_list');const n=data?data.requests.length:0;let b=document.getElementById('zRec');
+ if(!n){if(b)b.remove();return}
+ if(!b){b=document.createElement('button');b.id='zRec';b.onclick=()=>{b.remove();window.__zeroAdmin()};document.body.appendChild(b)}
+ b.textContent=n===1?'🔑 1 αίτημα για στοιχεία σύνδεσης':`🔑 ${n} αιτήματα για στοιχεία σύνδεσης`}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recoveryNotice()});
+const resetToken=()=>(/^#r=([0-9a-f]{64})$/.exec(location.hash)||[])[1];
+addEventListener('hashchange',()=>{if(resetToken())location.reload()});
+async function start(){const rt=resetToken();if(rt){resetUI(rt);return}
+ const {data:{session}}=await sb.auth.getSession();if(!session){loginUI();return}
  UID=session.user.id;USERNAME=(session.user.user_metadata&&session.user.user_metadata.username)||'';
  try{const {data}=await sb.from('admins').select('user_id').eq('user_id',UID).maybeSingle();IS_ADMIN=!!data}catch(e){}
  window.__ZERO_HIS=IS_ADMIN?UID:'-';window.__ZERO_ADMIN=IS_ADMIN;window.__ZERO_APP=true;window.__zeroLogout=async()=>{await sb.auth.signOut();location.reload()};
  const l=document.getElementById('zLogin');if(l)l.remove();
- ping();usageNotice();
+ ping();usageNotice();recoveryNotice();
  const s=document.createElement('script');s.src='app.js?v='+(window.__ZV||'1');document.body.appendChild(s)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
@@ -145,6 +179,7 @@ function open(tab){let el=document.getElementById('zSet');if(el)el.remove();if(!
  <li><b>Παρέα:</b> οι προπονήσεις σου (τίτλος, σετ, συνολικά κιλά) και τα νέα σου ρεκόρ φαίνονται στην παρέα, μαζί με αντιδράσεις και σχόλια. Κιλά σώματος, φαγητό και συμπληρώματα όχι.</li>
  <li><b>Χρήση:</b> ποιες μέρες άνοιξες την εφαρμογή και ποιος σε κάλεσε. Όχι τι έκανες μέσα. Τα βλέπει μόνο ο διαχειριστής.</li>
  <li><b>Φωτογραφίες προόδου:</b> τις βλέπεις μόνο εσύ, με προσωρινούς ιδιωτικούς συνδέσμους.</li>
+ <li><b>Ανάκτηση στοιχείων:</b> αν ζητήσεις βοήθεια για τη σύνδεση, το όνομα και το κινητό ή Instagram που έγραψες. Τα βλέπει μόνο ο διαχειριστής και σβήνονται μετά από έναν μήνα περίπου.</li>
  <li><b>Ειδοποιήσεις:</b> μόνο το «κανάλι» της συσκευής σου, αν τις ενεργοποιήσεις.</li></ul>
  <p class="zn">Τα δεδομένα είναι σε server στην Ευρώπη (Ιρλανδία). Ο διαχειριστής της εφαρμογής έχει τεχνική πρόσβαση στη βάση για να τη συντηρεί. Δεν πουλάμε και δεν δίνουμε τίποτα σε κανέναν.</p>
  <h4>🗑️ Διαγραφή λογαριασμού</h4><p class="zn">Σβήνει για πάντα τον λογαριασμό και όλα σου τα δεδομένα. Δεν γυρίζει πίσω. Γράψε <b>ΔΙΑΓΡΑΦΗ</b> για να ενεργοποιηθεί το κουμπί.</p>
@@ -270,19 +305,38 @@ async function cohortCard(C){const {data:t,error}=await sb().rpc('zf_cohorts');i
  C.innerHTML=`<b>📅 Ποιοι μένουν</b><div class="mut">Από όσους γράφτηκαν κάθε μήνα, πόσοι άνοιξαν την εφαρμογή τους επόμενους. Μ0 είναι ο μήνας εγγραφής. Μετράει από 22/12/2026.</div>
  ${t.length?`<div style="overflow-x:auto"><table><tr><th>Γράφτηκαν</th><th>Άτομα</th>${Array.from({length:mx},(_,i)=>`<th>Μ${i}</th>`).join('')}</tr>${t.map(r=>`<tr><td>${M[+r.month.slice(5,7)-1]} ${r.month.slice(2,4)}</td><td>${r.size}</td>${r.active.map(a=>{const p=r.size?a/r.size:0;return `<td style="background:rgba(29,155,74,${(p*.6).toFixed(2)})"><b>${Math.round(p*100)}%</b></td>`}).join('')}</tr>`).join('')}</table></div>`:'<p class="mut">Δεν υπάρχει ακόμα μέτρηση.</p>'}`}
 
+/* --- Αιτήματα «Ξέχασα τα στοιχεία μου» --- */
+async function recoveryCard(C){const {data:t,error}=await sb().rpc('zf_recovery_list');if(error||!t){C.textContent='Τα αιτήματα σύνδεσης δεν φόρτωσαν.';return}
+ if(!t.requests.length){C.innerHTML='<b>🔑 Ξέχασα τα στοιχεία μου</b><div class="mut">Κανένα ανοιχτό αίτημα.</div>';return}
+ const K={password:'Ξέχασε τον κωδικό',username:'Ξέχασε το όνομα χρήστη',both:'Ξέχασε όνομα και κωδικό'},low=s=>String(s||'').trim().toLowerCase();
+ C.innerHTML=`<b>🔑 Ξέχασαν τα στοιχεία τους (${t.requests.length})</b><div class="mut">Πριν στείλεις κάτι, σιγουρέψου ότι είναι όντως αυτός: απάντησε σε κινητό ή λογαριασμό που ήδη ξέρεις.</div>${t.requests.map(r=>`<div data-req="${r.id}" style="border-top:2px dashed #999;margin-top:10px;padding-top:10px"><b>${esc(r.who)}</b> · ${K[r.kind]}<div>📞 ${esc(r.contact)}</div>${r.username?`<div class="mut">Έγραψε όνομα χρήστη: ${esc(r.username)}</div>`:''}
+ <select aria-label="Λογαριασμός" style="font:inherit;font-size:16px;width:100%;padding:9px;border:2px solid #111;border-radius:10px;background:#fff;margin:8px 0"><option value="">Διάλεξε τον λογαριασμό του…</option>${t.users.map(u=>`<option value="${u.uid}"${r.username&&low(u.user)===low(r.username)?' selected':''}>${esc(u.user)}</option>`).join('')}</select>
+ <div style="display:flex;gap:6px;flex-wrap:wrap">${r.kind!=='password'?'<button class="zb gh" data-a="name">Δώσε όνομα</button>':''}${r.kind!=='username'?'<button class="zb" data-a="link">Σύνδεσμος για νέο κωδικό</button>':''}<button class="zb gh" data-a="done">Έκλεισε ✓</button></div><div data-out role="status"></div></div>`).join('')}`;
+ C.querySelectorAll('[data-req]').forEach(q=>{const S=q.querySelector('select'),O=q.querySelector('[data-out]');
+  S.onchange=()=>O.textContent='';
+  const give=text=>{O.innerHTML='<p style="overflow-wrap:anywhere;margin:8px 0"></p><button class="zb">Στείλε το</button>';O.querySelector('p').textContent=text;const b=O.querySelector('button');
+   b.onclick=async()=>{if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(text);b.textContent='Αντιγράφηκε ✓'}catch(e){b.textContent='Αντέγραψέ το από πάνω'}}};
+  q.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a,u=t.users.find(x=>x.uid===S.value);
+   if(a==='done'){b.disabled=true;const {error}=await sb().rpc('zf_recovery_done',{p_id:+q.dataset.req});if(error){b.disabled=false;O.textContent='Δεν έκλεισε. Ξαναδοκίμασε.';return}return recoveryCard(C)}
+   if(!u){O.textContent='Διάλεξε πρώτα τον λογαριασμό του.';return}
+   if(a==='name')return give(`Το όνομα χρήστη σου στο Zero Fit είναι: ${u.user}`);
+   b.disabled=true;const {data:tok,error}=await sb().rpc('zf_recovery_link',{p_user:u.uid});b.disabled=false;
+   if(error||!tok){O.textContent='Δεν βγήκε σύνδεσμος. Ξαναδοκίμασε.';return}
+   give(`Zero Fit: το όνομα χρήστη σου είναι ${u.user}. Βάλε καινούριο κωδικό εδώ (ισχύει 24 ώρες, για μία φορά): ${location.origin}/#r=${tok}`)})})}
+
 /* --- Διαχειριστής --- */
 async function openAdmin(){const B=panel('zAdm','👑 Διαχειριστής');
  const load=async()=>{let d;try{d=await fn('social',{action:'admin'})}catch(e){B.textContent='Δεν φόρτωσε: '+e.message;return}
   const ago=t=>{if(!t)return'—';const m=(Date.now()-new Date(t))/6e4;return m<60?Math.round(m)+'′':m<1440?Math.round(m/60)+' ώρ.':Math.round(m/1440)+' μ.'};
   const pct=Math.min(100,d.costMonth/d.capMonth*100);
-  B.innerHTML=`<div class="card"><b>Zero AI αυτόν τον μήνα:</b> $${d.costMonth.toFixed(3)} από $${d.capMonth}<div style="height:10px;border:2px solid #111;border-radius:6px;margin-top:6px;background:#fff"><div style="height:100%;width:${pct}%;background:${pct>80?'#e8262d':'#ffd23f'}"></div></div></div>
+  B.innerHTML=`<div class="card" id="zReq">Φορτώνουν τα αιτήματα…</div><div class="card"><b>Zero AI αυτόν τον μήνα:</b> $${d.costMonth.toFixed(3)} από $${d.capMonth}<div style="height:10px;border:2px solid #111;border-radius:6px;margin-top:6px;background:#fff"><div style="height:100%;width:${pct}%;background:${pct>80?'#e8262d':'#ffd23f'}"></div></div></div>
   <div class="card"><b>${d.users.length} χρήστες</b> · ενεργοί τη βδομάδα: ${d.users.filter(u=>u.lastActive&&Date.now()-new Date(u.lastActive)<7*864e5).length}
   <table><tr><th>Όνομα</th><th>Τελ.</th><th>Προπ. βδ.</th><th>Zero</th><th>🔔</th><th></th></tr>
   ${d.users.map(u=>`<tr><td><b>${esc(u.name||u.user)}</b>${u.name&&u.user&&u.name!==u.user?`<div class="mut">@${esc(u.user)}</div>`:''}${u.banned?'<div class="zpr">ban</div>':''}</td><td>${ago(u.lastActive)}</td><td>${u.sessWeek}</td><td>${u.aiToday}/10<div class="mut">$${u.costMonth}</div></td><td>${u.push?'✓':''}</td><td>${u.me?'εσύ':`<button class="zb ${u.banned?'gh':'red'}" data-ban="${u.uid}" data-b="${u.banned?'unban':'ban'}" style="padding:5px 8px">${u.banned?'Ξε-ban':'Ban'}</button>`}</td></tr>`).join('')}</table></div>
   <div class="card" id="zTest">Φορτώνει το τεστ…</div>
   <div class="card" id="zCoh">Φορτώνει ο πίνακας…</div>
   <p class="mut">Το ban κλειδώνει τον λογαριασμό (δεν μπαίνει, δεν φαίνεται στην παρέα). Δεν σβήνει δεδομένα.</p>`;
-  testCard(B.querySelector('#zTest'));cohortCard(B.querySelector('#zCoh'));
+  recoveryCard(B.querySelector('#zReq'));testCard(B.querySelector('#zTest'));cohortCard(B.querySelector('#zCoh'));
   B.querySelectorAll('[data-ban]').forEach(b=>b.onclick=async()=>{const u=d.users.find(x=>x.uid===b.dataset.ban);if(!confirm((b.dataset.b==='ban'?'Ban στον ':'Ξε-ban στον ')+(u.name||u.user)+';'))return;b.disabled=true;try{await fn('social',{action:b.dataset.b,uid:b.dataset.ban})}catch(e){alert('Δεν έγινε: '+e.message)}load()});
  };load()}
 
