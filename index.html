@@ -86,7 +86,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .big small{font-family:Inter,sans-serif;font-size:.34em;font-weight:700;color:var(--dim)}
 .bar{height:14px;border-radius:999px;background:#fff;border:2px solid var(--ink);overflow:hidden;margin:8px 0 12px}
 .bar i{display:block;height:100%;background:repeating-linear-gradient(-45deg,var(--acc) 0 8px,#ff4d54 8px 16px);transition:width .6s cubic-bezier(.2,1.4,.4,1)}
-.bar i.p{background:repeating-linear-gradient(-45deg,var(--acc2) 0 8px,#4a90f0 8px 16px)}
+.bar i.p{margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:repeating-linear-gradient(-45deg,var(--acc2) 0 8px,#4a90f0 8px 16px)}
 .hero .bar{background:#fff}
 .list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .list li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#fff;border:2px solid var(--ink)}
@@ -318,6 +318,13 @@ details summary{cursor:pointer;color:var(--acc2);font-weight:800;min-height:40px
 .okBan{background:#e9f9ee;border-color:#1e7b34}.stL{margin:8px 0 4px;padding-left:4px;list-style:none;display:grid;gap:6px;font-weight:600}.stL li{display:flex;gap:8px;align-items:flex-start}.stWarn{background:#fff0e6;border:2px solid #c0262d;border-radius:10px;padding:8px;font-weight:700;margin:6px 0}
 .betaBan{background:#efe9ff;border-color:#5b3fd6}.betaBan p{margin:4px 0 0}
 
+/* Κοντέρ, Zero Score, τέλος προπόνησης */
+.odo{display:flex;gap:5px;padding:7px;background:var(--ink);border-radius:12px;width:max-content;font:400 60px/76px Bangers,Impact,sans-serif;color:var(--red)}.odW{position:relative;width:48px;height:72px;overflow:hidden;background:#fff;border-radius:6px}.odW::after{content:"";position:absolute;inset:0;border-block:8px solid rgba(20,20,20,.13)}.odW.dim{background:#d9d2bd}.odW.dim .odS{opacity:.28}.finM{z-index:301}.odS span{display:block;height:72px;text-align:center}
+.zsH{position:relative;max-width:360px;aspect-ratio:4/3;margin:0 auto;display:grid;place-items:center}.zsH svg{position:absolute;inset:0;width:100%;height:100%}.zsH .odo{position:relative}
+.zsB{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:12px 14px 2px;margin:6px 0 12px}#zsC details{margin-top:6px}#zsC summary{color:var(--ink);min-height:44px}
+.finB{width:min(360px,100%);display:grid;justify-items:center;gap:12px;text-align:center;margin:0}.finB h2{font-size:28px;font-style:italic;font-weight:900;text-transform:uppercase}.finB .kick{margin:0}.finB .btn{width:100%;margin-top:6px}
+.finL{position:relative;width:100%;height:52px;border:3px solid var(--ink);border-radius:12px;background:#fff;overflow:hidden;display:grid;place-items:center}.finL i{position:absolute;inset:0;background:var(--yel);transform:scaleX(0);transform-origin:left}.finL.go i{transform:none;transition:transform .95s cubic-bezier(.4,0,.2,1)}.finL b{position:relative;font-size:22px;font-weight:900;color:#fff;opacity:0}.finL.ok i{transform:none;background:var(--ok)}.finL.ok b{opacity:1;animation:stamp .45s cubic-bezier(.2,1.6,.4,1)}
+
 /* Ευανάγνωστο: πιο ήσυχο φόντο, λεπτότερες γραμμές, μεγαλύτερα γράμματα */
 body{background-image:radial-gradient(rgba(232,34,42,.07) 1.2px,transparent 1.5px)}
 .p{border-width:2px;box-shadow:4px 4px 0 var(--ink)}.p.hero{border-width:3px}
@@ -487,6 +494,7 @@ body{background-image:radial-gradient(rgba(232,34,42,.07) 1.2px,transparent 1.5p
 <section id="tab-stat" hidden>
   <div class="subN" data-subn="stat" role="group" aria-label="Ενότητες προόδου"></div>
   <p class="stB" data-sub="sum"><button class="btn sm" onclick="__zeroSocial()">🔥 Παρέα</button> <button class="btn sm" onclick="__zeroPhotos()">📸 Φωτο</button> <button class="btn sm" onclick="__zeroSettings()">⚙️ Ρυθμίσεις</button> <button class="btn sm" onclick="__zeroRefresh()">↻ Ανανέωση</button> <button class="btn sm" onclick="__zeroLogout()">Αποσύνδεση</button></p>
+  <div class="p hero" id="zsC" data-sub="sum"></div>
   <div class="grid2" id="sums" data-sub="sum"></div>
   <div class="p" id="lbP" data-sub="lb" hidden><div class="ph"><h2>🏆 Leaderboard</h2><span class="sub" id="lbSub"></span></div><div class="wkC"><b>⚡ Πρόκληση εβδομάδας</b> <span class="sub" id="wkSub"></span><div class="lbT" id="wkT"></div></div><div class="ph" style="margin-top:14px"><h2 style="font-size:18px">Γενική κατάταξη</h2><div class="row" id="lbMdF" role="group" aria-label="Ποιοι" style="gap:6px"></div></div><div class="lbT" id="lbGen"></div>
     <div class="ph" style="margin-top:14px"><h2 style="font-size:18px">👑 Πρώτοι ανά άσκηση</h2><select class="in" id="lbSel" style="width:auto;max-width:100%" aria-label="Άσκηση"></select></div><div class="lbT" id="lbExT"></div>
@@ -545,6 +553,6 @@ body{background-image:radial-gradient(rgba(232,34,42,.07) 1.2px,transparent 1.5p
 </div></div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script><script>window.__ZV="b25d1901"</script><script src="shim.js?v=b25d1901"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script><script>window.__ZV="b26d2345"</script><script src="shim.js?v=b26d2345"></script>
 </body>
 </html>
