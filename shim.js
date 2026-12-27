@@ -42,7 +42,36 @@ async function sample(msgs,opt){opt=opt||{};const tools=opt.tools||[];let messag
   const res=[];for(const tu of tus){const t=tools.find(x=>x.name===tu.name);try{if(!t)throw new Error('άγνωστο εργαλείο');const out=await t.execute(tu.input||{});res.push({type:'tool_result',tool_use_id:tu.id,content:JSON.stringify(out===undefined?{ok:true}:out).slice(0,20000)})}catch(e){res.push({type:'tool_result',tool_use_id:tu.id,content:String(e&&e.message||e),is_error:true})}}
   messages.push({role:'user',content:res})}
  return{text}}
+/* ---------- Ερωτήσεις πριν το σκανάρισμα πιάτου ----------
+   Η κάμερα δεν βλέπει λάδι, σως και μέγεθος μερίδας. Ρωτάμε πριν φύγει η φωτογραφία,
+   ώστε οι απαντήσεις να πάνε στην ίδια κλήση στον Zero (καμία έξτρα χρήση). */
+let plateScan=false;
+document.addEventListener('change',e=>{const t=e.target;if(t&&(t.id==='scanCam'||t.id==='scanGal')&&t.files&&t.files.length)plateScan=true},true);
+const PLATE_Q=[
+ {id:'por',q:'Πόση ήταν η μερίδα;',o:[['Μικρή','μικρή, περίπου 70% της κανονικής'],['Κανονική','κανονική'],['Μεγάλη','μεγάλη, περίπου 140% της κανονικής'],['Διπλή','διπλή, περίπου 200% της κανονικής']]},
+ {id:'oil',q:'Πόσο λάδι ή βούτυρο έχει το πιάτο;',o:[['Καθόλου','καθόλου'],['1 κουταλιά','περίπου 1 κουταλιά της σούπας (14 γρ.)'],['2 κουταλιές','περίπου 2 κουταλιές της σούπας (28 γρ.)'],['3 και πάνω','3 κουταλιές της σούπας ή παραπάνω (42+ γρ.)']]},
+ {id:'hid',q:'Έχει κάτι από αυτά;',multi:true,o:[['Τυρί','τυρί'],['Σως ή μαγιονέζα','σως ή μαγιονέζα'],['Μπεσαμέλ ή κρέμα','μπεσαμέλ ή κρέμα'],['Τηγανητό','είναι τηγανητό'],['Ζάχαρη ή μέλι','ζάχαρη ή μέλι']]},
+ {id:'ate',q:'Πόσο έφαγες;',o:[['Όλο','όλο το πιάτο'],['Τα 3/4','τα 3/4 του πιάτου'],['Το μισό','το μισό πιάτο'],['Λίγο','περίπου το 1/4 του πιάτου']]},
+ {id:'src',q:'Από πού είναι;',o:[['Σπιτικό','σπιτικό'],['Απ’ έξω','από εστιατόριο ή ντελίβερι']]}];
+const PLATE_L={por:'Μερίδα',oil:'Λάδι ή βούτυρο σε όλο το πιάτο',hid:'Περιέχει επίσης',ate:'Έφαγε',src:'Προέλευση'};
+function plateNote(a){const L=PLATE_Q.filter(q=>a[q.id]&&a[q.id].length).map(q=>'- '+PLATE_L[q.id]+': '+a[q.id].join(', '));
+ if(a.txt)L.push('- Σημείωση του χρήστη για το φαγητό: '+JSON.stringify(a.txt));
+ if(!L.length)return '';
+ return '\n\nΟ χρήστης απάντησε για πράγματα που δεν φαίνονται στη φωτογραφία. Υπερισχύουν από ό,τι υποθέτεις εσύ από την εικόνα:\n'+L.join('\n')+'\nΟι ποσότητες μερίδας και λαδιού αφορούν ολόκληρο το πιάτο. Υπολόγισε ποσότητες, θερμίδες και μακροθρεπτικά ΜΟΝΟ για όσο έφαγε. Μέτρησε το λάδι ή το βούτυρο μία φορά, ως δικό του υλικό αν η απάντηση έχει λίστα υλικών. Όπου δεν απάντησε, κάνε λογική εκτίμηση. Κράτα ακριβώς τη μορφή JSON που ζητήθηκε.'}
+function askPlate(){return new Promise(done=>{
+ const d=document.createElement('dialog');if(!d.showModal)return done('');
+ d.className='plQ';d.setAttribute('aria-labelledby','plQt');
+ d.innerHTML='<form method="dialog"><h2 id="plQt" tabindex="-1" autofocus>Τι δεν βλέπει η κάμερα;</h2><p>Απάντησε όσα ξέρεις, τα άλλα άφησέ τα κενά.</p>'+PLATE_Q.map(q=>`<fieldset><legend>${q.q}</legend><div class="plO">${q.o.map((o,i)=>`<label><input type="${q.multi?'checkbox':'radio'}" name="${q.id}" value="${i}"><span>${o[0]}</span></label>`).join('')}</div></fieldset>`).join('')+'<label class="plT">Κάτι άλλο;<input class="in" name="txt" maxlength="160" autocomplete="off" placeholder="π.χ. 200 γρ. κοτόπουλο"></label><div class="plB"><button type="button" class="btn" data-skip>Παράλειψη</button><button class="btn hot" value="ok">Υπολόγισε</button></div></form>';
+ const f=d.querySelector('form');
+ // Δεύτερο πάτημα σε ήδη διαλεγμένη απάντηση την καθαρίζει
+ let was=null;f.addEventListener('pointerdown',e=>{const l=e.target.closest('.plO label');const i=l&&l.querySelector('input[type=radio]');was=i&&i.checked?i:null});
+ f.addEventListener('click',e=>{if(was&&e.target===was){was.checked=false;was=null}});
+ d.querySelector('[data-skip]').onclick=()=>d.close('');
+ d.addEventListener('close',()=>{let note='';if(d.returnValue==='ok'){const a={txt:f.elements.txt.value.trim()};PLATE_Q.forEach(q=>{a[q.id]=[...f.querySelectorAll(`input[name="${q.id}"]:checked`)].map(x=>q.o[+x.value][1])});note=plateNote(a)}d.remove();done(note)},{once:true});
+ document.body.appendChild(d);d.showModal();d.scrollTop=0})}
+
 sample.json=async function(msgs,opt){opt=opt||{};const m=msgs.map(x=>({role:x.role,content:x.content}));const last=m[m.length-1];
+ if(plateScan&&opt.images&&opt.images.length){plateScan=false;last.content=String(last.content)+await askPlate()}
  let content=[{type:'text',text:String(last.content)+'\n\nΑπάντησε ΜΟΝΟ με έγκυρο JSON, χωρίς άλλο κείμενο.'}];
  if(opt.images&&opt.images.length){const imgs=[];for(const b of opt.images.slice(0,3))imgs.push({type:'image',source:{type:'base64',media_type:b.type||'image/jpeg',data:await toB64(b)}});content=[...imgs,...content]}
  last.content=content;const r=await callZero({messages:m,first:true,max_tokens:2000});const t=(r.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
