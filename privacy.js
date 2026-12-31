@@ -11,19 +11,33 @@ const KEEP=`<ul><li><b>Λογαριασμός:</b> το όνομα χρήστη.
  <li><b>Χρήση:</b> ποιες μέρες άνοιξες την εφαρμογή και ποιος σε κάλεσε. Όχι τι έκανες μέσα. Τα βλέπει μόνο ο διαχειριστής.</li>
  <li><b>Φωτογραφίες προόδου:</b> τις βλέπεις μόνο εσύ, με προσωρινούς ιδιωτικούς συνδέσμους.</li>
  <li><b>Ανάκτηση στοιχείων:</b> αν ζητήσεις βοήθεια για τη σύνδεση, το όνομα και το κινητό ή Instagram που έγραψες. Τα βλέπει μόνο ο διαχειριστής και σβήνονται μετά από έναν μήνα περίπου.</li>
+ <li><b>Μηνύματα στον διαχειριστή:</b> ό,τι του γράφεις και πού θες να σου απαντήσει. Τα βλέπει μόνο εκείνος.</li>
  <li><b>Ειδοποιήσεις:</b> μόνο το «κανάλι» της συσκευής σου, αν τις ενεργοποιήσεις.</li></ul>`;
-const css=`.zP{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:grid;place-items:end center}
-.zP .in2{width:min(520px,100%);max-height:92dvh;overflow:auto;box-sizing:border-box;background:#fff6dc;color:#141414;border:3px solid #141414;border-bottom:0;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));font:15px/1.5 Inter,system-ui,-apple-system,sans-serif}
-.zP h3{font:400 30px/1.1 Bangers,Impact,sans-serif;letter-spacing:.5px;margin:0 0 6px}.zP p{margin:0 0 12px}
-.zP label{display:grid;grid-template-columns:28px 1fr;gap:4px 12px;background:#fff;border:2px solid #141414;border-radius:14px;padding:12px;margin:0 0 10px;cursor:pointer}
-.zP label b{font-size:16px}.zP label small{grid-column:2;font-size:14px;line-height:1.45;color:#4a4a4a}.zP input{width:24px;height:24px;margin:0;accent-color:#e8222a}
-.zP button{font:800 16px/1.2 Inter,system-ui,sans-serif;min-height:48px;padding:10px 14px;border:2px solid #141414;border-radius:12px;background:#fff;color:#141414;cursor:pointer}
-.zP .go{width:100%;background:#e8222a;color:#fff;box-shadow:3px 3px 0 #141414;margin-bottom:10px}.zP .lk{background:none;border:0;text-decoration:underline;font-weight:700;padding:10px 4px}
-.zP .er{font-weight:700;color:#b3141b;min-height:1.4em;margin:4px 0 8px}.zP ul{padding-left:20px;margin:0 0 12px}.zP li{margin-bottom:8px}`;
-function sheet(html,label){if(!document.getElementById('zPcss')){const s=document.createElement('style');s.id='zPcss';s.textContent=css;document.head.appendChild(s)}
- const el=document.createElement('div');el.className='zP';el.innerHTML=`<div class="in2" role="dialog" aria-modal="true" aria-label="${label}">${html}</div>`;document.body.appendChild(el);return el}
-function info(){const el=sheet(`<h3>Τι κρατάμε για σένα</h3>${KEEP}<p>Τα δεδομένα είναι σε server της Supabase στην Ευρώπη (Ιρλανδία) και η εφαρμογή ανοίγει μέσα από τη Vercel. Ο διαχειριστής έχει τεχνική πρόσβαση στη βάση για να τη συντηρεί. Δεν πουλάμε τίποτα σε κανέναν.</p><p>Τα κρατάμε όσο έχεις λογαριασμό. Από τις Ρυθμίσεις τα κατεβάζεις, αλλάζεις τις άδειες ή σβήνεις τα πάντα.</p><button class="go" data-x>Κλείσιμο</button>`,'Τι κρατάμε');
+const css=`.zCn{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:grid;place-items:end center}
+.zCn .in2{width:min(520px,100%);max-height:92dvh;overflow:auto;box-sizing:border-box;background:#fff6dc;color:#141414;border:3px solid #141414;border-bottom:0;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));font:15px/1.5 Inter,system-ui,-apple-system,sans-serif}
+.zCn h3{font:400 30px/1.1 Bangers,Impact,sans-serif;letter-spacing:.5px;margin:0 0 6px}.zCn p{margin:0 0 12px}
+.zCn .tx{width:100%;box-sizing:border-box;height:auto;font:16px/1.4 Inter,system-ui,sans-serif;padding:12px;border:2px solid #141414;border-radius:12px;background:#fff;color:#141414;margin:0 0 10px}
+.zCn label{display:grid;grid-template-columns:28px 1fr;gap:4px 12px;background:#fff;border:2px solid #141414;border-radius:14px;padding:12px;margin:0 0 10px;cursor:pointer}
+.zCn label b{font-size:16px}.zCn label small{grid-column:2;font-size:14px;line-height:1.45;color:#4a4a4a}.zCn input{width:24px;height:24px;margin:0;accent-color:#e8222a}
+.zCn button{font:800 16px/1.2 Inter,system-ui,sans-serif;min-height:48px;padding:10px 14px;border:2px solid #141414;border-radius:12px;background:#fff;color:#141414;cursor:pointer}
+.zCn .go{width:100%;background:#e8222a;color:#fff;box-shadow:3px 3px 0 #141414;margin-bottom:10px}.zCn .lk{background:none;border:0;text-decoration:underline;font-weight:700;padding:10px 4px}
+.zCn .er{font-weight:700;color:#b3141b;min-height:1.4em;margin:4px 0 8px}.zCn ul{padding-left:20px;margin:0 0 12px}.zCn li{margin-bottom:8px}`;
+function sheet(html,label){if(!document.getElementById('zCnCss')){const s=document.createElement('style');s.id='zCnCss';s.textContent=css;document.head.appendChild(s)}
+ const el=document.createElement('div');el.className='zCn';el.innerHTML=`<div class="in2" role="dialog" aria-modal="true" aria-label="${label}">${html}</div>`;document.body.appendChild(el);return el}
+let send=null; /* ορίζεται όταν υπάρχει συνδεδεμένος χρήστης */
+function info(){const el=sheet(`<h3>Τι κρατάμε για σένα</h3>${KEEP}<p>Τα δεδομένα είναι σε server της Supabase στην Ευρώπη (Ιρλανδία) και η εφαρμογή ανοίγει μέσα από τη Vercel. Ο διαχειριστής έχει τεχνική πρόσβαση στη βάση για να τη συντηρεί. Δεν πουλάμε τίποτα σε κανέναν.</p><p>Τα κρατάμε όσο έχεις λογαριασμό. Από τις Ρυθμίσεις τα κατεβάζεις, αλλάζεις τις άδειες ή σβήνεις τα πάντα.</p><div class="msgB"></div><button data-x style="width:100%">Κλείσιμο</button>`,'Τι κρατάμε');contact(el.querySelector('.msgB'));
  el.onclick=e=>{if(e.target===el||e.target.dataset.x!=null)el.remove()}}
+
+function contact(box){if(!send||!send.ok()){box.innerHTML='<p><b>Θες κάτι για τα δεδομένα σου;</b> Μπες στον λογαριασμό σου και γράψε στον διαχειριστή από εδώ. Αν δεν μπορείς να μπεις, πάτα «Ξέχασα τα στοιχεία μου» στην οθόνη σύνδεσης.</p>';return}
+ box.innerHTML='<button data-m style="width:100%;margin-bottom:12px">Γράψε στον διαχειριστή</button>';
+ box.querySelector('[data-m]').onclick=()=>{box.innerHTML=`<form><p><b>Γράψε στον διαχειριστή</b><br>Για ερώτηση ή αίτημα για τα δεδομένα σου. Το βλέπει μόνο εκείνος.</p>
+  <textarea class="tx" name="t" rows="4" maxlength="1000" required aria-label="Το μήνυμά σου" placeholder="Το μήνυμά σου"></textarea>
+  <input class="tx" name="c" maxlength="100" required aria-label="Πού να σου απαντήσει" placeholder="Πού να σου απαντήσει (κινητό, email ή Instagram)">
+  <p class="er" role="alert"></p><button class="go">Στείλε</button></form>`;
+  const f=box.querySelector('form');f.t.focus();
+  f.onsubmit=async e=>{e.preventDefault();const t=f.t.value.trim(),c=f.c.value.trim(),er=f.querySelector('.er'),b=f.querySelector('button');if(!t||!c){er.textContent='Γράψε το μήνυμα και πού να σου απαντήσει.';return}
+   b.disabled=true;er.textContent='';try{const late=await send.go(t,c);box.innerHTML=`<p role="status"><b>${late?'Κρατήθηκε. Θα φύγει μόλις βρεις σήμα.':'Το μήνυμα στάλθηκε ✅'}</b></p>`}
+   catch(x){b.disabled=false;er.textContent='Δεν στάλθηκε. Ξαναδοκίμασε σε λίγο.'}}}}
 
 /* ---- zip χωρίς συμπίεση, για την εξαγωγή ---- */
 const T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -106,6 +120,8 @@ window.__zPrivacy=function({sb,store,uid,name}){
     if(ios&&navigator.canShare&&navigator.canShare({files:[f]})){ready=f;b.textContent='Αποθήκευση αρχείου';m.textContent='Έτοιμο. Πάτα ξανά για να το αποθηκεύσεις.'}else{deliver(f);m.textContent='Έτοιμο. Κατέβηκε ένα αρχείο ZIP που ανοίγει και στο Excel.'}}
    catch(e){m.textContent=e.message==='off'?'Για την εξαγωγή χρειάζεται ίντερνετ.':'Δεν βγήκε το αρχείο. Ξαναδοκίμασε σε λίγο.'}
    b.disabled=false}}
+ /* ένα έγγραφο ανά χρήστη, το διαβάζουν μόνο ο ίδιος και ο διαχειριστής (κανόνες fb στη βάση) */
+ send={ok:()=>!!uid(),go:async(t,c)=>{const d=store.db.doc('fb/'+uid()),g=await d.get(),o=g.exists?g.data():{};await d.set({...o,msgs:[...(Array.isArray(o.msgs)?o.msgs:[]),{t,c,n:name(),at:new Date().toISOString()}].slice(-20)});return store.isOff()}};
  window.__zeroPrivacy={bind,info,needHealth:async()=>!!(con&&con.health)||(await ask(false,'Για να κρατήσουμε φωτογραφίες προόδου, χρειάζεται η άδειά σου για δεδομένα υγείας.'),!!(con&&con.health)),wipe:async()=>{try{localStorage.removeItem(LS())}catch(e){}await store.wipe()}};
  return{guard,info,gate:async()=>{await load();if(!good(con))await ask(true)},needAI:async()=>{if(!await need('ai','Για να απαντήσει ο Zero, χρειάζεται η άδειά σου.'))throw Object.assign(new Error('Ο Zero χρειάζεται την άδειά σου. Τη δίνεις από τις Ρυθμίσεις.'),{code:'consent'})}}
 };

@@ -37,9 +37,9 @@ with sync_playwright() as p:
         c.route('**/*',rt);g=c.new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)));return c,g
     D='u/u1/'
     # 1. πρώτη φορά: τίποτα προεπιλεγμένο, η ηλικία είναι υποχρεωτική, η εφαρμογή δεν ξεκινά πριν απαντήσω
-    c,g=ctx();g.goto(URL);g.wait_for_selector('.zP');assert g.locator('.zP input:checked').count()==0;shot(g,'1-adeies')
-    g.click('.zP .go');g.wait_for_selector('text=πρέπει να είσαι 16');assert not g.evaluate('!!window.__jf')
-    g.click('[data-i]');g.wait_for_selector('text=Δεδομένα υγείας, μόνο με την άδειά σου');shot(g,'2-ti-kratame');g.click('.zP [data-x]')
+    c,g=ctx();g.goto(URL);g.wait_for_selector('.zCn');assert g.locator('.zCn input:checked').count()==0;shot(g,'1-adeies')
+    g.click('.zCn .go');g.wait_for_selector('text=πρέπει να είσαι 16');assert not g.evaluate('!!window.__jf')
+    g.click('[data-i]');g.wait_for_selector('text=Δεδομένα υγείας, μόνο με την άδειά σου');shot(g,'2-ti-kratame');g.click('.zCn [data-x]')
     accept(g);until(g,READY);con=srvdoc(g,D+'meta/consent');assert con['health'] and con['ai'] and con['v']==1,con
     print('1 ok')
     # 2. χωρίς σήμα: ανοίγει από την αρχή, γράφω, φαίνεται στην ανανέωση, ανεβαίνει μόνο του
@@ -68,16 +68,19 @@ with sync_playwright() as p:
     w=z.read('proponiseis.csv').decode('utf-8-sig');assert '2026-12-30;Στήθος;Bench Press;1;82,5;8;ναι' in w,w;assert "\"'=HYPERLINK(" in w,w
     assert any(d['path']==D+'body/2026-12-30' for d in json.loads(z.read('ola-ta-dedomena.json'))['eggrafa']);assert z.read('fotografies/a.jpg')==b'PHOTO'
     print('4 ok')
+    # μήνυμα στον διαχειριστή
+    g.click('#zsPriv');g.click('.zCn [data-m]');g.fill('.zCn [name=t]','Σβήσε μου <b>κάτι</b>');g.fill('.zCn [name=c]','@test');g.locator('.zCn form .go').scroll_into_view_if_needed();shot(g,'8-minyma');g.click('.zCn form .go');g.wait_for_selector('text=Το μήνυμα στάλθηκε');g.click('.zCn [data-x]')
+    m=srvdoc(g,'fb/u1')['msgs'];assert len(m)==1 and m[0]['c']=='@test' and m[0]['n']=='Test',m
     # 5. ανάκληση: σβήνει τα δεδομένα υγείας, αφήνει τις προπονήσεις
     g.evaluate("claude.use('db').then(d=>d.doc('u/u1/meta/profile').set({goal:'m',inj:{k:'μέση'}}))")
-    g.click('#zsCon');g.wait_for_selector('.zP');shot(g,'5-allagi');g.uncheck('[data-c=health]');g.uncheck('[data-c=ai]')
-    g.once('dialog',lambda d:d.dismiss());g.click('.zP .go');g.wait_for_timeout(500);assert srvdoc(g,D+'body/2026-12-30'),'σβήστηκε χωρίς ναι'
-    g.once('dialog',lambda d:d.accept());g.click('.zP .go');until(g,'()=>JSON.parse(localStorage.srv)["u/u1/meta/consent"].data.health===false');g.wait_for_timeout(1500);until(g,READY)
+    g.click('#zsCon');g.wait_for_selector('.zCn');shot(g,'5-allagi');g.uncheck('[data-c=health]');g.uncheck('[data-c=ai]')
+    g.once('dialog',lambda d:d.dismiss());g.click('.zCn .go');g.wait_for_timeout(500);assert srvdoc(g,D+'body/2026-12-30'),'σβήστηκε χωρίς ναι'
+    g.once('dialog',lambda d:d.accept());g.click('.zCn .go');until(g,'()=>JSON.parse(localStorage.srv)["u/u1/meta/consent"].data.health===false');g.wait_for_timeout(1500);until(g,READY)
     assert srvdoc(g,D+'body/2026-12-30') is None and srvdoc(g,D+'sessions/2026-12-30');pr=srvdoc(g,D+'meta/profile');assert pr['goal']=='m' and 'inj' not in pr,pr;assert g.evaluate('localStorage.ph')=='[]'
     # χωρίς άδεια: ρωτάει ξανά, και με «Άκυρο» δεν γράφεται ούτε φεύγει τίποτα
     for js in ("claude.use('db').then(d=>d.doc('u/u1/food/2026-12-31').set({items:[]}))","claude.use('sample').then(s=>s([{role:'user',content:'γεια'}]))"):
         g.evaluate("()=>{window.R=null;"+js+".then(()=>window.R='πέρασε',e=>window.R=e.code)}");g.wait_for_timeout(400)
-        if g.locator('.zP').count():g.click('.zP [data-x]')
+        if g.locator('.zCn').count():g.click('.zCn [data-x]')
         until(g,'window.R');assert g.evaluate('window.R')=='consent',g.evaluate('window.R')
     assert srvdoc(g,D+'food/2026-12-31') is None
     assert not g.errs,g.errs;print('5 ok')

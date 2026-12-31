@@ -125,10 +125,10 @@ function resetUI(token){const el=loginBox(`<p class="zlSub">Βάλε καινο�
    loginBox(`<p class="zlSub" role="status">Έτοιμος ✅</p><p>Το όνομα χρήστη σου είναι <b>${esc(r.username)}</b>.</p><p class="zlNote">Αν έχεις το Zero Fit στην οθόνη Αφετηρίας, άνοιξέ το από εκεί και μπες με αυτό το όνομα και τον νέο κωδικό.</p><button class="zlGo" id="zlBack" style="margin-top:14px">Μπες</button>`).querySelector('#zlBack').onclick=leave}
   catch(x){go.disabled=false;m.textContent=x.message==='bad_token'?'Ο σύνδεσμος έληξε ή έχει χρησιμοποιηθεί. Ζήτα καινούριο.':'Δεν άλλαξε ο κωδικός. Ξαναδοκίμασε.'}}}
 /* ειδοποίηση μέσα στην εφαρμογή, για την περίπτωση που δεν φανεί το push */
-async function recoveryNotice(){if(!IS_ADMIN)return;const {data}=await sb.rpc('zf_recovery_list');const n=data?data.requests.length:0;let b=document.getElementById('zRec');
- if(!n){if(b)b.remove();return}
+async function recoveryNotice(){if(!IS_ADMIN)return;const {data}=await sb.rpc('zf_recovery_list');const n=data?data.requests.length:0,k=await window.__zeroNewMsgs();let b=document.getElementById('zRec');
+ if(!n&&!k){if(b)b.remove();return}
  if(!b){b=document.createElement('button');b.id='zRec';b.onclick=()=>{b.remove();window.__zeroAdmin()};document.body.appendChild(b)}
- b.textContent=n===1?'🔑 1 αίτημα για στοιχεία σύνδεσης':`🔑 ${n} αιτήματα για στοιχεία σύνδεσης`}
+ b.textContent=[n&&(n===1?'🔑 1 αίτημα για στοιχεία σύνδεσης':`🔑 ${n} αιτήματα για στοιχεία σύνδεσης`),k&&(k===1?'✉️ 1 νέο μήνυμα':`✉️ ${k} νέα μηνύματα`)].filter(Boolean).join(' · ')}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recoveryNotice()});
 const resetToken=()=>(/^#r=([0-9a-f]{64})$/.exec(location.hash)||[])[1];
 addEventListener('hashchange',()=>{if(resetToken())location.reload()});
@@ -350,19 +350,29 @@ async function recoveryCard(C){const {data:t,error}=await sb().rpc('zf_recovery_
    if(error||!tok){O.textContent='Δεν βγήκε σύνδεσμος. Ξαναδοκίμασε.';return}
    give(`Zero Fit: το όνομα χρήστη σου είναι ${u.user}. Βάλε καινούριο κωδικό εδώ (ισχύει 24 ώρες, για μία φορά): ${location.origin}/#r=${tok}`)})})}
 
+/* --- Μηνύματα προς τον διαχειριστή --- */
+const SEEN='zadm:msg';
+async function messages(){const {data,error}=await sb().from('docs').select('path,data').eq('coll','fb');if(error)throw error;
+ return(data||[]).flatMap(r=>(r.data&&Array.isArray(r.data.msgs)?r.data.msgs:[]).filter(m=>m&&typeof m==='object').map(m=>({n:m.n,t:m.t,c:m.c,at:Math.min(Date.parse(m.at)||0,Date.now())}))).sort((a,b)=>b.at-a.at)}
+const seen=()=>{try{return+localStorage.getItem(SEEN)||0}catch(e){return 0}};
+async function msgCard(C){let l;try{l=await messages()}catch(e){C.textContent='Δεν φόρτωσαν τα μηνύματα.';return}const s=seen();
+ C.innerHTML=`<b>✉️ Μηνύματα</b>`+(l.length?l.map(m=>`<div data-msg style="border-top:2px solid #111;margin-top:10px;padding-top:10px;overflow-wrap:anywhere">${m.at>s?'<span class="zpr">νέο</span> ':''}<b>${esc(m.n)}</b> <span class="mut">${m.at?new Date(m.at).toLocaleString('el-GR',{dateStyle:'short',timeStyle:'short'}):''}</span><p style="white-space:pre-wrap;margin:4px 0">${esc(m.t)}</p><div class="mut">Απάντησε: <b>${esc(m.c)}</b></div></div>`).join(''):'<div class="mut">Κανένα μήνυμα.</div>');
+ if(l.length)try{localStorage.setItem(SEEN,String(l[0].at))}catch(e){}}
+window.__zeroNewMsgs=async()=>{try{const s=seen();return(await messages()).filter(m=>m.at>s).length}catch(e){return 0}};
+
 /* --- Διαχειριστής --- */
 async function openAdmin(){const B=panel('zAdm','👑 Διαχειριστής');
  const load=async()=>{let d;try{d=await fn('social',{action:'admin'})}catch(e){B.textContent='Δεν φόρτωσε: '+e.message;return}
   const ago=t=>{if(!t)return'—';const m=(Date.now()-new Date(t))/6e4;return m<60?Math.round(m)+'′':m<1440?Math.round(m/60)+' ώρ.':Math.round(m/1440)+' μ.'};
   const pct=Math.min(100,d.costMonth/d.capMonth*100);
-  B.innerHTML=`<div class="card" id="zReq">Φορτώνουν τα αιτήματα…</div><div class="card"><b>Zero AI αυτόν τον μήνα:</b> $${d.costMonth.toFixed(3)} από $${d.capMonth}<div style="height:10px;border:2px solid #111;border-radius:6px;margin-top:6px;background:#fff"><div style="height:100%;width:${pct}%;background:${pct>80?'#e8262d':'#ffd23f'}"></div></div></div>
+  B.innerHTML=`<div class="card" id="zReq">Φορτώνουν τα αιτήματα…</div><div class="card" id="zMsg">Φορτώνουν τα μηνύματα…</div><div class="card"><b>Zero AI αυτόν τον μήνα:</b> $${d.costMonth.toFixed(3)} από $${d.capMonth}<div style="height:10px;border:2px solid #111;border-radius:6px;margin-top:6px;background:#fff"><div style="height:100%;width:${pct}%;background:${pct>80?'#e8262d':'#ffd23f'}"></div></div></div>
   <div class="card"><b>${d.users.length} χρήστες</b> · ενεργοί τη βδομάδα: ${d.users.filter(u=>u.lastActive&&Date.now()-new Date(u.lastActive)<7*864e5).length}
   <table><tr><th>Όνομα</th><th>Τελ.</th><th>Προπ. βδ.</th><th>Zero</th><th>🔔</th><th></th></tr>
   ${d.users.map(u=>`<tr><td><b>${esc(u.name||u.user)}</b>${u.name&&u.user&&u.name!==u.user?`<div class="mut">@${esc(u.user)}</div>`:''}${u.banned?'<div class="zpr">ban</div>':''}</td><td>${ago(u.lastActive)}</td><td>${u.sessWeek}</td><td>${u.aiToday}/10<div class="mut">$${u.costMonth}</div></td><td>${u.push?'✓':''}</td><td>${u.me?'εσύ':`<button class="zb ${u.banned?'gh':'red'}" data-ban="${u.uid}" data-b="${u.banned?'unban':'ban'}" style="padding:5px 8px">${u.banned?'Ξε-ban':'Ban'}</button>`}</td></tr>`).join('')}</table></div>
   <div class="card" id="zTest">Φορτώνει το τεστ…</div>
   <div class="card" id="zCoh">Φορτώνει ο πίνακας…</div>
   <p class="mut">Το ban κλειδώνει τον λογαριασμό (δεν μπαίνει, δεν φαίνεται στην παρέα). Δεν σβήνει δεδομένα.</p>`;
-  recoveryCard(B.querySelector('#zReq'));testCard(B.querySelector('#zTest'));cohortCard(B.querySelector('#zCoh'));
+  recoveryCard(B.querySelector('#zReq'));msgCard(B.querySelector('#zMsg'));testCard(B.querySelector('#zTest'));cohortCard(B.querySelector('#zCoh'));
   B.querySelectorAll('[data-ban]').forEach(b=>b.onclick=async()=>{const u=d.users.find(x=>x.uid===b.dataset.ban);if(!confirm((b.dataset.b==='ban'?'Ban στον ':'Ξε-ban στον ')+(u.name||u.user)+';'))return;b.disabled=true;try{await fn('social',{action:b.dataset.b,uid:b.dataset.ban})}catch(e){alert('Δεν έγινε: '+e.message)}load()});
  };load()}
 
