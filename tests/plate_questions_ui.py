@@ -2,14 +2,15 @@
 Δεν μιλάει με Supabase ή Zero: όλα τα αιτήματα είναι ψεύτικα."""
 import json, pathlib, sys
 from playwright.sync_api import sync_playwright
+from consent_step import accept
 R = pathlib.Path(__file__).resolve().parent.parent
 STUB = """const q=()=>new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:q(),apply:()=>q()});
-window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),getUser:async()=>({data:{user:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:q(),channel:q(),removeChannel(){},storage:q(),rpc:q()})}"""
+window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"t",user:{id:"u1",user_metadata:{username:"T"}}}}}),getUser:async()=>({data:{user:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},from:()=>{const p=new Proxy({},{get:(t,k)=>k==='then'?(a,b)=>Promise.resolve({data:null,error:null}).then(a,b):()=>p});return p},channel:q(),removeChannel(){},storage:q(),rpc:q()})}"""
 calls, errs = [], []
 def route(r):
     u = r.request.url
     if u == 'http://zf.test/': return r.fulfill(body=(R/'index.html').read_text('utf8'), content_type='text/html; charset=utf-8')
-    if '/shim.js' in u: return r.fulfill(body=(R/'shim.js').read_text('utf8'), content_type='text/javascript; charset=utf-8')
+    if u.split('?')[0].rsplit('/',1)[-1] in ('store.js','privacy.js','shim.js'): return r.fulfill(body=(R/u.split('?')[0].rsplit('/',1)[-1]).read_text('utf8'), content_type='text/javascript; charset=utf-8')
     if 'supabase-js' in u: return r.fulfill(body=STUB, content_type='text/javascript')
     if u.endswith('/functions/v1/zero'):
         if r.request.method == 'OPTIONS': return r.fulfill(status=204, headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'})
@@ -23,7 +24,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     pg = b.new_page(viewport={'width':390,'height':844}, has_touch=True)
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.route('**/*', route); pg.goto('http://zf.test/')
+    pg.route('**/*', route); pg.goto('http://zf.test/'); accept(pg)
     pg.wait_for_function('window.claude')
     # 1. φωτογραφία που δεν είναι πιάτο: καμία ερώτηση
     pg.evaluate(SCAN); pg.wait_for_function('window.R'); assert len(calls)==1 and 'απάντησε για' not in sent()

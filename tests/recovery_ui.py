@@ -1,6 +1,7 @@
 """Οθόνες «Ξέχασα τα στοιχεία μου» με ψεύτικο server. Τρέξε: python3 tests/recovery_ui.py [φάκελος για screenshots]"""
 import functools,http.server,json,os,sys,threading
 from playwright.sync_api import sync_playwright
+from consent_step import accept
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));OUT=sys.argv[1] if len(sys.argv)>1 else None
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
@@ -25,7 +26,9 @@ with sync_playwright() as p:
         g.add_init_script(f'window.__admin={str(admin).lower()};localStorage.setItem("zusage","1");Object.defineProperty(navigator,"share",{{value:async d=>{{window.__shared=d.text}}}})')
         g.route('**/supabase.js',lambda r:r.fulfill(content_type='text/javascript',body=FAKE));g.route('**/functions/v1/**',fn)
         if admin:g.route('**/app.js*',lambda r:r.fulfill(content_type='text/javascript',body=''))
-        g.goto(URL+h);return g
+        g.goto(URL+h)
+        if admin:accept(g)
+        return g
     def shot(g,n):
         if OUT:g.screenshot(path=f'{OUT}/{n}.png')
     g=page();shot(g,'1-login');g.click('#zlForgot');shot(g,'2-forgot')

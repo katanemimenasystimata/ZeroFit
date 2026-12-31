@@ -1,6 +1,7 @@
 """Zero Score, κοντέρ και τέλος προπόνησης με ψεύτικα δεδομένα. Τρέξε: python3 tests/zero_score_ui.py [φάκελος για screenshots]"""
 import functools,http.server,os,sys,threading
 from playwright.sync_api import sync_playwright
+from consent_step import accept
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));OUT=sys.argv[1] if len(sys.argv)>1 else None
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
@@ -19,7 +20,7 @@ with sync_playwright() as p:
         g.add_init_script('for(const k of ["zusage","jf_intro_seen","jf_install_ok","jf_tour_done","jf_mnu"])localStorage.setItem(k,"1")')
         g.route('**/*',lambda r:r.continue_() if r.request.url.startswith(URL) else r.abort())
         g.route('**/supabase.js',lambda r:r.fulfill(content_type='text/javascript',body=FAKE))
-        g.goto(URL);g.wait_for_function('window.__jf&&!/Σύνδεση/.test(document.querySelector("#sync").textContent)');g.evaluate(SETUP);return g
+        g.goto(URL);accept(g);g.wait_for_function('window.__jf&&!/Σύνδεση/.test(document.querySelector("#sync").textContent)');g.evaluate(SETUP);return g
     def shot(g,n):
         if OUT:g.evaluate('document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}})');g.screenshot(path=f'{OUT}/{n}.png')
     g=page();sc=lambda s:g.evaluate('o=>{__jf.setSess(Object.fromEntries(Object.entries(o).map(([k,v])=>[k,S(v)])));return __jf.zScore()}',s)

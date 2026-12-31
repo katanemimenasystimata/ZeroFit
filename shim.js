@@ -7,27 +7,13 @@ let UID=null,USERNAME='',IS_ADMIN=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function mailOf(name){const n=name.trim().toLowerCase();const b=new TextEncoder().encode('zerofit:'+n);const h=await crypto.subtle.digest('SHA-256',b);return 'u'+[...new Uint8Array(h)].slice(0,10).map(x=>x.toString(16).padStart(2,'0')).join('')+'@zerofit.app'}
 
-/* ---------- db ---------- */
-const snap=(row,path)=>({id:path.split('/').pop(),exists:!!row,data:()=>row?row.data:undefined,metadata:{fromCache:false}});
-let chN=0;
-const db={
- doc(path){return{
-  async get(){const {data,error}=await sb.from('docs').select('path,data').eq('path',path).maybeSingle();if(error)throw error;return snap(data,path)},
-  async set(obj){const {error}=await sb.from('docs').upsert({path,owner:UID,data:obj,updated_at:new Date().toISOString()});if(error)throw error},
-  async update(obj){const g=await this.get();return this.set({...(g.exists?g.data():{}),...obj})},
-  async delete(){const {error}=await sb.from('docs').delete().eq('path',path);if(error)throw error},
-  onSnapshot(cb,err){let alive=true;this.get().then(s=>alive&&cb(s)).catch(e=>err&&err(e));const ch=sb.channel('d'+(++chN)).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'path=eq.'+path},p=>{cb(snap(p.eventType==='DELETE'?null:p.new,path))}).subscribe();return()=>{alive=false;sb.removeChannel(ch)}}
- }},
- collection(coll){const self={
-  async get(){const {data,error}=await sb.from('docs').select('path,data').eq('coll',coll);if(error)throw error;return{docs:(data||[]).map(r=>snap(r,r.path)),metadata:{fromCache:false}}},
-  onSnapshot(cb,err){const rows=new Map();let alive=true;const emit=()=>alive&&cb({docs:[...rows.values()].map(r=>snap(r,r.path)),metadata:{fromCache:false}});
-   self.get().then(s=>{s.docs.forEach(d=>rows.set(coll+'/'+d.id,{path:coll+'/'+d.id,data:d.data()}));emit()}).catch(e=>err&&err(e));
-   const ch=sb.channel('c'+(++chN)).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'coll=eq.'+coll},p=>{if(p.eventType==='DELETE'){if(p.old&&p.old.path)rows.delete(p.old.path)}else rows.set(p.new.path,{path:p.new.path,data:p.new.data});emit()}).subscribe();
-   return()=>{alive=false;sb.removeChannel(ch)}}};return self}
-};
+/* ---------- db: store.js (χωρίς σήμα) και privacy.js (συγκατάθεση) ---------- */
+const store=window.__zStore({sb,uid:()=>UID,ping:async()=>(await fetch(SB_URL+'/auth/v1/health',{headers:{apikey:SB_KEY},cache:'no-store'})).ok});
+const privacy=window.__zPrivacy({sb,store,uid:()=>UID,name:()=>USERNAME});
+const db=privacy.guard(store.db);
 
 /* ---------- Zero AI ---------- */
-async function callZero(body){const {data:{session}}=await sb.auth.getSession();const r=await fetch(SB_URL+'/functions/v1/zero',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(session&&session.access_token),apikey:SB_KEY},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}
+async function callZero(body){if(store.isOff()){flashMsg('Ο Zero θέλει ίντερνετ. Όλα τα άλλα δουλεύουν κανονικά.');throw new Error('offline')}await privacy.needAI();const {data:{session}}=await sb.auth.getSession();const r=await fetch(SB_URL+'/functions/v1/zero',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(session&&session.access_token),apikey:SB_KEY},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}
  if(!r.ok){const e=new Error(j.error||'error');e.code=j.error==='daily_limit'?'daily_limit':j.error==='month_cap'?'month_cap':j.error||('http_'+r.status);if(e.code==='daily_limit')flashMsg('Έφτασες τις 10 ερωτήσεις στον Zero για σήμερα. Τα λέμε αύριο 💪');if(e.code==='month_cap')flashMsg('Ο Zero ξεκουράζεται μέχρι τον επόμενο μήνα. Όλα τα άλλα δουλεύουν κανονικά.');throw e}return j}
 function flashMsg(t){try{window.flash?window.flash(t):alert(t)}catch(e){}}
 async function toB64(blob){const buf=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<buf.length;i+=32768)s+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));return btoa(s)}
@@ -102,7 +88,7 @@ function loginUI(msg){let el=document.getElementById('zLogin');if(!el){el=docume
  <div class="zlTabs"><button data-zt="in" class="on">Έχω λογαριασμό</button><button data-zt="up">Είμαι νέος</button></div>
  <form id="zlF"><input id="zlN" autocomplete="username" maxlength="20" placeholder="Όνομα χρήστη (π.χ. Νίκος)" required><input id="zlP" type="password" autocomplete="current-password" minlength="6" placeholder="Κωδικός (τουλάχιστον 6)" required><input id="zlP2" type="password" autocomplete="new-password" minlength="6" placeholder="Ξανά ο κωδικός" hidden><input id="zlI" maxlength="10" autocomplete="off" autocapitalize="none" placeholder="Κωδικός πρόσκλησης (αν έχεις)" hidden><button class="zlGo" id="zlGo">Μπες</button></form>
  <button class="zlLink" id="zlForgot">Ξέχασα τα στοιχεία μου</button>
- <p class="zlMsg" id="zlM">${msg?esc(msg):''}</p><p class="zlNote">Το όνομα χρήστη φαίνεται στην κατάταξη. Τον κωδικό θα τον χρειαστείς αν μπεις από άλλη συσκευή.</p></div>`;
+ <p class="zlMsg" id="zlM">${msg?esc(msg):''}</p><p class="zlNote">Το όνομα χρήστη φαίνεται στην κατάταξη. Τον κωδικό θα τον χρειαστείς αν μπεις από άλλη συσκευή.</p><p class="zlFree">Δωρεάν και χωρίς όρια σε προπονήσεις, ασκήσεις και ιστορικό.</p><button class="zlLink" id="zlPriv">Τι κρατάμε για σένα</button></div>`;document.getElementById('zlPriv').onclick=()=>privacy.info();
  document.getElementById('zlI').value=invGet();document.getElementById('zlForgot').onclick=forgotUI;
  let mode='in';el.querySelectorAll('[data-zt]').forEach(b=>b.onclick=()=>{mode=b.dataset.zt;el.querySelectorAll('[data-zt]').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('zlP2').hidden=mode!=='up';document.getElementById('zlI').hidden=mode!=='up';document.getElementById('zlGo').textContent=mode==='up'?'Φτιάξε λογαριασμό':'Μπες';document.getElementById('zlP').autocomplete=mode==='up'?'new-password':'current-password'});
  document.getElementById('zlF').onsubmit=async e=>{e.preventDefault();const n=document.getElementById('zlN').value.trim(),p=document.getElementById('zlP').value,m=document.getElementById('zlM'),go=document.getElementById('zlGo');
@@ -146,14 +132,32 @@ async function recoveryNotice(){if(!IS_ADMIN)return;const {data}=await sb.rpc('z
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')recoveryNotice()});
 const resetToken=()=>(/^#r=([0-9a-f]{64})$/.exec(location.hash)||[])[1];
 addEventListener('hashchange',()=>{if(resetToken())location.reload()});
+/* Χωρίς σήμα το getSession προσπαθεί να ανανεώσει το κλειδί και αργεί. Τότε μένουμε στον χρήστη που ήταν ήδη μέσα */
+async function sessionNow(){const kept=()=>{try{const s=JSON.parse(localStorage.getItem('sb-'+new URL(SB_URL).hostname.split('.')[0]+'-auth-token'));return s&&s.user?s:null}catch(e){return null}};
+ if(store.isOff())return kept();
+ try{const {data:{session},error}=await window.__zStore.limit(sb.auth.getSession(),6000);if(session||!error)return session;
+  if(/fetch|network|Retryable/i.test(error.name+' '+error.message)){store.setOff(true);return kept()}return null}
+ catch(e){if(!e.__net)throw e;store.setOff(true);return kept()}}
+/* μικρή ταμπέλα για το σήμα */
+function netBar(s){let b=document.getElementById('zNet');const n=s.pending,al=n===1?'1 αλλαγή':n+' αλλαγές';
+ const t=s.off?'📴 Χωρίς σήμα. '+(n?al+(n===1?' κρατιέται':' κρατιούνται')+' στη συσκευή.':'Γράφε κανονικά, δεν χάνεται τίποτα.'):s.failed?'⚠️ Δεν ανέβηκε '+al+'. Πάτα να ξαναδοκιμάσω.':n?'⬆️ Ανεβάζω '+al+'…':'';
+ if(!t||!UID||document.getElementById('zLogin')){if(b)b.remove();return}
+ if(!b){b=document.createElement('button');b.id='zNet';b.setAttribute('role','status');b.onclick=()=>store.probe();document.body.appendChild(b)}b.textContent=t}
+store.watch(netBar);
+/* αφού φορτώσουν όλα, ο service worker φυλάει ό,τι χρειάζεται για να ανοίγει χωρίς σήμα */
+function warm(){if(!('serviceWorker' in navigator)||store.isOff())return;navigator.serviceWorker.ready.then(r=>r.active&&r.active.postMessage({t:'warm',v:window.__ZV,urls:[...new Set([...performance.getEntriesByType('resource').map(x=>x.name),location.origin+'/manifest.json',location.origin+'/icon-192.png'])].filter(u=>/^https?:/.test(u))}))}
 async function start(){const rt=resetToken();if(rt){resetUI(rt);return}
- const {data:{session}}=await sb.auth.getSession();if(!session){loginUI();return}
+ const session=await sessionNow();if(!session){loginUI(store.isOff()?'Δεν υπάρχει σύνδεση. Για να μπεις πρώτη φορά χρειάζεται ίντερνετ.':'');return}
  UID=session.user.id;USERNAME=(session.user.user_metadata&&session.user.user_metadata.username)||'';
- try{const {data}=await sb.from('admins').select('user_id').eq('user_id',UID).maybeSingle();IS_ADMIN=!!data}catch(e){}
- window.__ZERO_HIS=IS_ADMIN?UID:'-';window.__ZERO_ADMIN=IS_ADMIN;window.__ZERO_APP=true;window.__zeroLogout=async()=>{await sb.auth.signOut();location.reload()};
+ const AK='zadm:'+UID;try{IS_ADMIN=localStorage.getItem(AK)==='1'}catch(e){}
+ /* χωρίς σήμα κρατάμε την τελευταία απάντηση. Αφορά μόνο το τι δείχνει η οθόνη, τα δικαιώματα τα ελέγχει ο server */
+ if(!store.isOff())try{const {data,error}=await window.__zStore.limit(sb.from('admins').select('user_id').eq('user_id',UID).maybeSingle(),8000);if(!error){IS_ADMIN=!!data;localStorage.setItem(AK,IS_ADMIN?'1':'0')}}catch(e){if(e.__net)store.setOff(true)}
+ if(!store.isOff())await store.flush();
+ await privacy.gate();
+ window.__ZERO_HIS=IS_ADMIN?UID:'-';window.__ZERO_ADMIN=IS_ADMIN;window.__ZERO_APP=true;window.__zeroLogout=async()=>{await store.probe();if(store.state().pending&&!confirm('Έχεις αλλαγές που δεν έχουν ανέβει ακόμα και θα χαθούν. Να βγεις;'))return;await store.wipe();localStorage.removeItem(AK);await sb.auth.signOut({scope:'local'}).catch(()=>{});location.reload()};
  const l=document.getElementById('zLogin');if(l)l.remove();
  ping();usageNotice();recoveryNotice();
- const s=document.createElement('script');s.src='app.js?v='+(window.__ZV||'1');document.body.appendChild(s)}
+ const s=document.createElement('script');s.src='app.js?v='+(window.__ZV||'1');s.onload=()=>setTimeout(warm,4000);document.body.appendChild(s)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 /* τράβα προς τα κάτω για ανανέωση */
@@ -200,20 +204,13 @@ function open(tab){let el=document.getElementById('zSet');if(el)el.remove();if(!
  <label><input type="checkbox" id="zsS"> Τα συμπληρώματα στην ώρα τους</label>
  <label><input type="checkbox" id="zsC"> Η παρέα: αντιδράσεις, σχόλια, «σε πέρασε ο τάδε»</label>
  <p class="zm" id="zsM"></p>
- <h4>🔒 Τι κρατάμε</h4>
- <ul><li><b>Λογαριασμός:</b> το όνομα χρήστη. Ο κωδικός αποθηκεύεται κρυπτογραφημένος και δεν τον βλέπει κανείς.</li>
- <li><b>Ό,τι γράφεις:</b> προπονήσεις, σετ, ζυγίσεις, φαγητό, συμπληρώματα, πρόγραμμα, προφίλ και ήρωας.</li>
- <li><b>Κατάταξη:</b> όνομα, ήρωας, επίπεδο, σερί και ρεκόρ. Αυτά τα βλέπει όλη η παρέα. Κιλά σώματος, φαγητό και συμπληρώματα δεν φαίνονται σε κανέναν.</li>
- <li><b>Zero:</b> οι ερωτήσεις σου πάνε στο Claude (Anthropic) για να απαντηθούν. Εμείς κρατάμε μόνο πόσες έκανες τη μέρα, για το όριο των 10.</li>
- <li><b>Παρέα:</b> οι προπονήσεις σου (τίτλος, σετ, συνολικά κιλά) και τα νέα σου ρεκόρ φαίνονται στην παρέα, μαζί με αντιδράσεις και σχόλια. Κιλά σώματος, φαγητό και συμπληρώματα όχι.</li>
- <li><b>Χρήση:</b> ποιες μέρες άνοιξες την εφαρμογή και ποιος σε κάλεσε. Όχι τι έκανες μέσα. Τα βλέπει μόνο ο διαχειριστής.</li>
- <li><b>Φωτογραφίες προόδου:</b> τις βλέπεις μόνο εσύ, με προσωρινούς ιδιωτικούς συνδέσμους.</li>
- <li><b>Ανάκτηση στοιχείων:</b> αν ζητήσεις βοήθεια για τη σύνδεση, το όνομα και το κινητό ή Instagram που έγραψες. Τα βλέπει μόνο ο διαχειριστής και σβήνονται μετά από έναν μήνα περίπου.</li>
- <li><b>Ειδοποιήσεις:</b> μόνο το «κανάλι» της συσκευής σου, αν τις ενεργοποιήσεις.</li></ul>
- <p class="zn">Τα δεδομένα είναι σε server στην Ευρώπη (Ιρλανδία). Ο διαχειριστής της εφαρμογής έχει τεχνική πρόσβαση στη βάση για να τη συντηρεί. Δεν πουλάμε και δεν δίνουμε τίποτα σε κανέναν.</p>
+ <h4>🔒 Τα δεδομένα σου</h4><p class="zn">Τι κρατάμε, σε τι έχεις συμφωνήσει, και πώς το αλλάζεις.</p>
+ <button class="zb gh" id="zsPriv">Τι κρατάμε</button><button class="zb gh" id="zsCon">Οι άδειές μου</button><button class="zb" id="zsExp">Κατέβασε τα δεδομένα μου</button><p class="zm" id="zsEM" role="status"></p>
+ <p class="zn">Το Zero Fit είναι δωρεάν, χωρίς όριο σε προπονήσεις, ασκήσεις και ιστορικό. Μόνο ο Zero έχει όριο, 10 ερωτήσεις τη μέρα.</p>
  <h4>🗑️ Διαγραφή λογαριασμού</h4><p class="zn">Σβήνει για πάντα τον λογαριασμό και όλα σου τα δεδομένα. Δεν γυρίζει πίσω. Γράψε <b>ΔΙΑΓΡΑΦΗ</b> για να ενεργοποιηθεί το κουμπί.</p>
  <input type="text" id="zsD" placeholder="ΔΙΑΓΡΑΦΗ" autocomplete="off"><button class="zb red" id="zsDel" disabled>Διαγραφή για πάντα</button><p class="zm" id="zsDM"></p></div>`;
  document.body.appendChild(el);el.onclick=e=>{if(e.target===el||e.target.dataset.x!=null)el.remove()};const ab=el.querySelector('[data-adm]');if(ab)ab.onclick=()=>{el.remove();window.__zeroAdmin()};
+ window.__zeroPrivacy.bind(el);
  el.querySelector('#zsInv').onclick=async()=>{const IM=el.querySelector('#zsIM');IM.textContent='Ένα λεπτό…';
   const {data:code,error}=await window.__sb.rpc('zf_invite_code');if(error||!code){IM.textContent='Δεν βγήκε το link. Δοκίμασε ξανά σε λίγο.';return}
   const url=location.origin+'/?i='+code;IM.textContent='Κωδικός: '+code;
@@ -233,7 +230,7 @@ function open(tab){let el=document.getElementById('zSet');if(el)el.remove();if(!
  const D=el.querySelector('#zsD'),B=el.querySelector('#zsDel'),DM=el.querySelector('#zsDM');
  D.oninput=()=>B.disabled=D.value.trim()!=='ΔΙΑΓΡΑΦΗ';
  B.onclick=async()=>{if(!confirm('Σίγουρα; Θα σβηστούν όλα και δεν γυρίζουν πίσω.'))return;B.disabled=true;DM.textContent='Σβήνω…';
-  try{await disable().catch(()=>{});await call('delete-account',{confirm:'ΔΙΑΓΡΑΦΗ'});Object.keys(localStorage).filter(k=>/^(jf|zpref|sb-)/.test(k)).forEach(k=>localStorage.removeItem(k));await window.__sb.auth.signOut().catch(()=>{});DM.textContent='Ο λογαριασμός σβήστηκε.';setTimeout(()=>location.reload(),1200)}
+  try{await disable().catch(()=>{});await call('delete-account',{confirm:'ΔΙΑΓΡΑΦΗ'});Object.keys(localStorage).filter(k=>/^(jf|zpref|zadm|sb-)/.test(k)).forEach(k=>localStorage.removeItem(k));await window.__zeroPrivacy.wipe();await window.__sb.auth.signOut().catch(()=>{});DM.textContent='Ο λογαριασμός σβήστηκε.';setTimeout(()=>location.reload(),1200)}
   catch(e){B.disabled=false;DM.textContent=String(e.message)==='admin'?'Ο λογαριασμός του διαχειριστή δεν σβήνεται από εδώ.':'Δεν σβήστηκε: '+e.message}};
 }
 window.__zeroSettings=open;
@@ -317,7 +314,7 @@ async function openPhotos(){const B=panel('zPho','📸 Φωτογραφίες π
   B.querySelectorAll('[data-f]').forEach(d=>d.onclick=()=>{const n=d.dataset.f;sel=sel.includes(n)?sel.filter(x=>x!==n):[...sel,n].slice(-2);B.querySelectorAll('[data-f]').forEach(x=>x.classList.toggle('sel',sel.includes(x.dataset.f)));const del=B.querySelector('#zPhDel');if(del)del.disabled=!sel.length;cmp()});
   cmp();
   const del=B.querySelector('#zPhDel');if(del)del.onclick=async()=>{if(!confirm('Να σβηστούν '+sel.length+' φωτογραφίες;'))return;await sb().storage.from('photos').remove(sel.map(n=>uid+'/'+n));sel=[];load()};
-  B.querySelector('#zPhIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;const M=B.querySelector('#zPhM');M.textContent='Ανεβαίνει…';
+  B.querySelector('#zPhIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;const M=B.querySelector('#zPhM');if(!await window.__zeroPrivacy.needHealth()){M.textContent='Δεν ανέβηκε, χρειάζεται η άδειά σου.';return}M.textContent='Ανεβαίνει…';
    try{const blob=await shrink(f);const d=new Date();const name=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}_${d.getTime()}.jpg`;
     const {error}=await sb().storage.from('photos').upload(uid+'/'+name,blob,{contentType:'image/jpeg'});if(error)throw error;load()}catch(x){M.textContent='Δεν ανέβηκε: '+(x.message||x)}};
  };load()}

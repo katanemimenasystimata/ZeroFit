@@ -1,1 +1,1 @@
-{"cleanUrls":true,"headers":[{"source":"/(app|shim|sw).js","headers":[{"key":"Cache-Control","value":"no-cache"}]},{"source":"/sw.js","headers":[{"key":"Service-Worker-Allowed","value":"/"}]}]}
+{"cleanUrls":true,"headers":[{"source":"/(app|shim|store|privacy|sw).js","headers":[{"key":"Cache-Control","value":"no-cache"}]},{"source":"/sw.js","headers":[{"key":"Service-Worker-Allowed","value":"/"}]}]}
