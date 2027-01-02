@@ -45,7 +45,7 @@ with sync_playwright() as p:
     g.click('.bcD .hot'); v=g.input_value('#fIn'); print(v)
     assert '186 kcal' in v and 'πρωτεΐνη 18 γρ' in v and '<' not in v and '"' not in v and '\n' not in v
     g.wait_for_selector('.bcD',state='detached'); b.close()
-    b,g=page(p,False); g.click('#scanBar'); g.wait_for_function("document.querySelector('.bcM').textContent.includes('δεν άνοιξε')"); shot(g,'3-nocam'); print('χωρίς κάμερα OK')
+    b,g=page(p,False); g.click('#scanBar'); g.wait_for_function("document.querySelector('.bcM').textContent.includes('δεν άνοιξε')"); shot(g,'3-nocam'); assert 'μόνο ο αριθμός' in g.inner_text('.bcD'); print('χωρίς κάμερα OK')
     m=lambda s:g.wait_for_function('s=>document.querySelector(".bcM").textContent.includes(s)',arg=s,timeout=20000)
     k=len(calls); g.fill('.bcF input','5201054017433'); g.click('.bcF button'); m('δεν βγαίνει'); assert len(calls)==k
     g.set_input_files('.bcD input[type=file]',T/'w.png'); m('Δεν βρήκα')

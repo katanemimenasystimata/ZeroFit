@@ -56,7 +56,7 @@ function open(){
   const ph=el('label','btn','Από φωτογραφία'),file=el('input');file.type='file';file.accept='image/*';file.hidden=true;ph.append(file);
   file.onchange=async()=>{const b=file.files[0];file.value='';if(!b)return;say('Διαβάζω τη φωτογραφία…');
    try{const c=await decode(b);if(!alive||me!==run)return;c?found(c):say('Δεν βρήκα barcode στη φωτογραφία. Δοκίμασε πιο κοντά και με φως.')}catch(e){if(alive)say('Δεν φόρτωσε ο αναγνώστης. Έλεγξε το σήμα ή γράψε τον αριθμό.')}};
-  row.append(x,ph);body.replaceChildren(box,f,row);camera(v,box,me,!!t)}
+  row.append(x,ph);body.replaceChildren(box,f,el('p','note','Η εικόνα μένει στη συσκευή σου. Στο Open Food Facts, που δίνει τις τιμές, πάει μόνο ο αριθμός του barcode.'),row);camera(v,box,me,!!t)}
 
  async function camera(v,box,me,keep){
   let s;try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280}}})}
