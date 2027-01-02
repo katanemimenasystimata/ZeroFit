@@ -17,7 +17,7 @@ with sync_playwright() as p:
     def page(**kw):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',timezone_id='Europe/Athens',**kw);g=c.new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)))
         g.clock.install(time='2027-01-07T18:00:00+02:00')
-        g.add_init_script('for(const k of ["zusage","jf_intro_seen","jf_install_ok","jf_tour_done","jf_mnu"])localStorage.setItem(k,"1")')
+        g.add_init_script('for(const k of ["zusage","jf_intro_seen","jf_install_ok","jf_tour_done","jf_mnu"])localStorage.setItem(k,"1");localStorage.setItem("zprefNews","2027-01-02")')
         g.route('**/*',lambda r:r.continue_() if r.request.url.startswith(URL) else r.abort())
         g.route('**/supabase.js',lambda r:r.fulfill(content_type='text/javascript',body=FAKE))
         g.goto(URL);accept(g);g.wait_for_function('window.__jf&&!/Σύνδεση/.test(document.querySelector("#sync").textContent)');g.evaluate(SETUP);return g

@@ -27,7 +27,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',args=['--no-sandbox'])
     def ctx():
         c=b.new_context(viewport={'width':390,'height':844},timezone_id='Europe/Athens',accept_downloads=True)
-        c.add_init_script('for(const k of ["zusage","jf_intro_seen","jf_install_ok","jf_tour_done","jf_mnu"])localStorage.setItem(k,"1")')
+        c.add_init_script('for(const k of ["zusage","jf_intro_seen","jf_install_ok","jf_tour_done","jf_mnu"])localStorage.setItem(k,"1");localStorage.setItem("zprefNews","2027-01-02")')
         def rt(r):
             u=r.request.url
             if 'supabase-js' in u:return r.fulfill(content_type='text/javascript',headers={'access-control-allow-origin':'*'},body=FAKE)
