@@ -5,7 +5,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await 
 const LIB=['cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
 const mine=u=>u.origin===location.origin||LIB.includes(u.hostname);
 /* τα βίντεο ζητιούνται σε κομμάτια και δεν μπαίνουν στην κρυφή μνήμη */
-const skip=u=>/\.(mp4|webm|mp3|m4a)$/.test(u.pathname)||u.pathname==='/sw.js';
+const skip=u=>/\.(mp4|webm|mp3|m4a)$/.test(u.pathname)||u.pathname==='/sw.js'||u.pathname.startsWith('/api/');
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||r.headers.has('range'))return;const u=new URL(r.url);if(!mine(u)||skip(u))return;
  if(r.mode==='navigate'){if(u.pathname==='/'||u.pathname==='/index.html')e.respondWith(page(r));return}
  e.respondWith(asset(r,u,e))});
